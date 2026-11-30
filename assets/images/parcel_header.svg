@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" fill="none">
+  <!-- dashed delivery path -->
+  <path d="M58 62 C 84 30, 118 58, 148 34" stroke="#F6B183" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 7"/>
+  <!-- soft ground shadow -->
+  <ellipse cx="102" cy="148" rx="58" ry="6" fill="#241C2B" opacity="0.07"/>
+  <!-- parcel: left face -->
+  <polygon points="40,82 105,107 105,146 40,121" fill="#E79A52"/>
+  <!-- parcel: right face -->
+  <polygon points="105,107 165,82 165,121 105,146" fill="#D97E36"/>
+  <!-- parcel: top face -->
+  <polygon points="40,82 102,56 165,82 105,107" fill="#F6C48B"/>
+  <!-- tape across the top -->
+  <polygon points="97,59 110,64 112,104 99,99" fill="#FBE7CB"/>
+  <!-- tape down the left face -->
+  <polygon points="99,99 112,104 112,143 99,138" fill="#F3D3A7"/>
+  <!-- tape down the right face -->
+  <polygon points="112,104 125,99 125,138 112,143" fill="#EFC48F" opacity="0.85"/>
+  <!-- location pin -->
+  <path d="M131 4 C120.5 4 112 12.7 112 23.2 C112 36.5 131 52 131 52 C131 52 150 36.5 150 23.2 C150 12.7 141.5 4 131 4 Z" fill="#FD5C01"/>
+  <circle cx="131" cy="23.5" r="7.5" fill="#FFFFFF"/>
+</svg>
