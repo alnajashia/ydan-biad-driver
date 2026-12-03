@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The app talks to the Laravel API over HTTP(S); cleartext is
+         enabled because local/staging servers are plain HTTP. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
+        android:usesCleartextTraffic="true"
         android:label="يد بيد للسائقين"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

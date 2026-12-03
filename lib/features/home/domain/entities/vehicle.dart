@@ -1,35 +1,58 @@
-/// A vehicle registered to the driver, as shown in «إدارة السيارات».
-class Vehicle {
+import 'package:equatable/equatable.dart';
+
+import '../../../../core/constants/app_enums.dart';
+
+/// One of the driver's vehicles, mirroring the backend's
+/// `VehicleResource` (GET /driver/vehicle → `{vehicles: [...]}`).
+class Vehicle extends Equatable {
   const Vehicle({
-    required this.name,
-    required this.capacityKg,
-    required this.currentDetails,
+    required this.id,
+    required this.model,
+    required this.plateNumber,
+    required this.maxLoadKg,
+    this.type,
+    this.status,
   });
 
-  final String name;
-  final int capacityKg;
+  final int id;
 
-  /// Details line shown on the «السيارة المستخدمة حالياً» card when
-  /// this vehicle is the active one.
-  final String currentDetails;
+  /// Free-text model name from the backend, e.g. `Toyota Hiace`.
+  final String model;
+  final String plateNumber;
 
-  String get capacityText => 'حمولة $capacityKg كجم';
+  /// Maximum load in kilograms (the «الحمولة القصوى»).
+  final double maxLoadKg;
 
-  static const List<Vehicle> sample = [
-    Vehicle(
-      name: 'Toyota Hiace',
-      capacityKg: 1200,
-      currentDetails: '2018 • لوحة 12345',
-    ),
-    Vehicle(
-      name: 'Toyota Hilux',
-      capacityKg: 1000,
-      currentDetails: 'حمولة 1000 كجم',
-    ),
-    Vehicle(
-      name: 'شاحنة نقل',
-      capacityKg: 3000,
-      currentDetails: 'حمولة 3000 كجم',
-    ),
-  ];
+  final VehicleType? type;
+  final VehicleStatus? status;
+
+  String get name => model;
+
+  String get capacityText {
+    final load = maxLoadKg == maxLoadKg.roundToDouble()
+        ? maxLoadKg.toInt().toString()
+        : maxLoadKg.toStringAsFixed(1);
+    return 'حمولة $load كجم';
+  }
+
+  /// Details line for the vehicle card: type • plate.
+  String get detailsText {
+    final parts = <String>[
+      if (type != null) type!.label,
+      'لوحة $plateNumber',
+    ];
+    return parts.join(' • ');
+  }
+
+  factory Vehicle.fromJson(Map<String, dynamic> json) => Vehicle(
+    id: (json['id'] as num?)?.toInt() ?? 0,
+    model: json['model']?.toString() ?? '',
+    plateNumber: json['plate_number']?.toString() ?? '',
+    maxLoadKg: (json['max_load_kg'] as num?)?.toDouble() ?? 0,
+    type: VehicleType.fromValue(json['type']),
+    status: VehicleStatus.fromValue(json['status']),
+  );
+
+  @override
+  List<Object?> get props => [id, model, plateNumber, maxLoadKg, type, status];
 }
