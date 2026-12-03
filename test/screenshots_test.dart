@@ -1,23 +1,59 @@
-// Visual verification at phone size (360x800): renders every home
-// feature screen to a golden PNG under test/goldens/.
+// Visual verification at phone size (360x800): renders the main
+// driver screens to golden PNGs under test/goldens/, driven by
+// fake repositories returning fixture data in the backend's shape.
 // Generate with: flutter test --update-goldens test/screenshots_test.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ydan_biad_driver/core/config/app_config.dart';
 import 'package:ydan_biad_driver/core/di/injection.dart';
 import 'package:ydan_biad_driver/core/theme/app_theme.dart';
+import 'package:ydan_biad_driver/core/constants/app_enums.dart';
+import 'package:ydan_biad_driver/features/auth/auth.dart';
 import 'package:ydan_biad_driver/features/home/home.dart';
 import 'package:ydan_biad_driver/features/theme/presentation/cubit/theme_cubit.dart';
-import 'package:ydan_biad_driver/features/theme/theme_injection.dart';
+
+import 'fakes.dart';
 
 void main() {
   setUpAll(() async {
-    SharedPreferences.setMockInitialValues({});
-    await Injection.init();
-    registerThemeDependencies(sl);
+    final fakes = await registerTestDependencies();
+    fakes.auth.sessionUser = kDriverUser;
+    fakes.driver.tripsData = [
+      tripFromJson(
+        tripJson(
+          id: 1,
+          number: 'TRP-000105',
+          status: 'scheduled',
+          withShipments: true,
+        ),
+      ),
+      tripFromJson(
+        tripJson(id: 2, number: 'TRP-000106', status: 'in_progress'),
+      ),
+      tripFromJson(
+        tripJson(id: 3, number: 'TRP-000104', status: 'completed'),
+      ),
+    ];
+    fakes.driver.vehiclesData = const [
+      Vehicle(
+        id: 11,
+        model: 'Toyota Hiace',
+        plateNumber: '12345',
+        maxLoadKg: 1200,
+        type: VehicleType.van,
+        status: VehicleStatus.active,
+      ),
+      Vehicle(
+        id: 12,
+        model: 'Toyota Hilux',
+        plateNumber: '67890',
+        maxLoadKg: 1000,
+        type: VehicleType.pickup,
+        status: VehicleStatus.maintenance,
+      ),
+    ];
   });
 
   Future<void> shot(WidgetTester tester, Widget home, String name) async {
@@ -25,8 +61,11 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      BlocProvider(
-        create: (_) => sl<ThemeCubit>()..load(),
+      MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => sl<ThemeCubit>()..load()),
+          BlocProvider(create: (_) => sl<AuthCubit>()..appStarted()),
+        ],
         child: MaterialApp(
           title: AppConfig.appName,
           debugShowCheckedModeBanner: false,
@@ -57,11 +96,15 @@ void main() {
   });
 
   testWidgets('shot: trip details', (tester) async {
-    await shot(tester, const TripDetailsScreen(), '02-trip-details');
+    await shot(tester, const TripDetailsScreen(tripId: 1), '02-trip-details');
   });
 
   testWidgets('shot: shipment verification', (tester) async {
-    await shot(tester, const ShipmentVerificationScreen(), '03-verification');
+    await shot(
+      tester,
+      const ShipmentVerificationScreen(tripId: 1),
+      '03-verification',
+    );
   });
 
   testWidgets('shot: vehicles', (tester) async {
