@@ -1,0 +1,25 @@
+import 'package:get_it/get_it.dart';
+
+import '../../../core/network/api_client.dart';
+import 'data/datasources/driver_remote_data_source.dart';
+import 'data/repositories/driver_repository_impl.dart';
+import 'domain/repositories/driver_repository.dart';
+import 'presentation/cubit/trip_details_cubit.dart';
+import 'presentation/cubit/trips_cubit.dart';
+import 'presentation/cubit/vehicles_cubit.dart';
+
+/// Home (driver) feature registrations (called from `main`).
+/// Skips the repository when tests already registered a fake.
+void registerHomeDependencies(GetIt sl) {
+  if (!sl.isRegistered<DriverRepository>()) {
+    sl.registerLazySingleton(() => DriverRemoteDataSource(sl<ApiClient>()));
+    sl.registerLazySingleton<DriverRepository>(
+      () => DriverRepositoryImpl(sl()),
+    );
+  }
+  sl.registerFactory(() => TripsCubit(sl()));
+  sl.registerFactory(() => VehiclesCubit(sl()));
+  sl.registerFactoryParam<TripDetailsCubit, int, void>(
+    (tripId, _) => TripDetailsCubit(sl(), tripId),
+  );
+}

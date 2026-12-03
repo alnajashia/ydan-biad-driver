@@ -1,95 +1,172 @@
-/// A driver's inter-city trip (رحلة) with its scheduled shipments.
-///
-/// Sample data taken from the approved designs — see [DriverProfile]
-/// for why the feature ships with sample values instead of an API.
-class DriverTrip {
-  const DriverTrip({
-    required this.code,
-    required this.fromCity,
-    required this.toCity,
-    required this.shipmentsCount,
-    required this.weightKg,
-    this.driverName,
-    this.vehicleName,
-    this.shipmentsLabel,
-    this.dateLabel,
+import 'package:equatable/equatable.dart';
+
+import '../../../../core/constants/app_enums.dart';
+
+/// One shipment assigned to a trip, as embedded by the backend's
+/// `TripResource` when the shipments relation is loaded (trip
+/// detail): `{id, tracking_number, status, total_weight}`.
+class TripShipment extends Equatable {
+  const TripShipment({
+    required this.id,
+    required this.trackingNumber,
+    required this.totalWeight,
+    this.status,
   });
 
-  /// Trip code without the leading '#', e.g. `R105` / `56789`.
-  final String code;
+  final int id;
+  final String trackingNumber;
+  final double totalWeight;
+  final ShipmentStatus? status;
 
-  final String fromCity;
-  final String toCity;
+  String get weightText => '${_formatWeight(totalWeight)} كجم';
 
+  factory TripShipment.fromJson(Map<String, dynamic> json) => TripShipment(
+    id: (json['id'] as num?)?.toInt() ?? 0,
+    trackingNumber: json['tracking_number']?.toString() ?? '',
+    totalWeight: (json['total_weight'] as num?)?.toDouble() ?? 0,
+    status: ShipmentStatus.fromValue(json['status']),
+  );
+
+  @override
+  List<Object?> get props => [id, trackingNumber, totalWeight, status];
+}
+
+/// One of the signed-in driver's trips, mirroring the backend's
+/// `TripResource` (GET /driver/trips, GET /driver/trips/{id}).
+///
+/// Branch *names* are not part of the resource — the trip carries
+/// branch ids, and the presentation layer resolves names through
+/// the public reference data ([BranchRef]); until then the route
+/// falls back to «فرع #id».
+class DriverTrip extends Equatable {
+  const DriverTrip({
+    required this.id,
+    required this.tripNumber,
+    required this.sourceBranchId,
+    required this.destinationBranchId,
+    required this.driverUserId,
+    required this.status,
+    required this.shipmentsCount,
+    required this.totalWeight,
+    this.vehicleId,
+    this.departedAt,
+    this.arrivedAt,
+    this.notes,
+    this.shipments,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final int id;
+
+  /// Server-generated number, e.g. `TRP-000123`.
+  final String tripNumber;
+  final int sourceBranchId;
+  final int destinationBranchId;
+  final int driverUserId;
+  final TripStatus status;
+
+  /// Computed on the server from the assigned shipments.
   final int shipmentsCount;
-  final int weightKg;
+  final double totalWeight;
 
-  /// Shown on «تفاصيل الرحلة» («أحمد النجاشي»).
-  final String? driverName;
+  final int? vehicleId;
+  final DateTime? departedAt;
+  final DateTime? arrivedAt;
+  final String? notes;
 
-  /// Shown on «سجل الرحلات» for the active trip («Toyota Hiace»).
-  final String? vehicleName;
+  /// Assigned-shipment summaries — only present on the detail
+  /// response; `null` on list items.
+  final List<TripShipment>? shipments;
 
-  /// Overrides the default «N شحنة» label when the design words it
-  /// differently («12 شحنة مجدولة»).
-  final String? shipmentsLabel;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
-  /// «أمس» / «18 سبتمبر» on completed trips.
-  final String? dateLabel;
-
-  String get displayCode => '#$code';
-
-  String get shipmentsText => shipmentsLabel ?? '$shipmentsCount شحنة';
-
-  String get weightText => '$weightKg كجم';
-
-  /// The «الرحلة القادمة» card on the home screen.
-  static const DriverTrip next = DriverTrip(
-    code: 'R105',
-    fromCity: 'صنعاء',
-    toCity: 'تعز',
-    shipmentsCount: 30,
-    weightKg: 80,
+  DriverTrip copyWith({
+    TripStatus? status,
+    DateTime? departedAt,
+    DateTime? arrivedAt,
+    List<TripShipment>? shipments,
+  }) => DriverTrip(
+    id: id,
+    tripNumber: tripNumber,
+    sourceBranchId: sourceBranchId,
+    destinationBranchId: destinationBranchId,
+    driverUserId: driverUserId,
+    status: status ?? this.status,
+    shipmentsCount: shipmentsCount,
+    totalWeight: totalWeight,
+    vehicleId: vehicleId,
+    departedAt: departedAt ?? this.departedAt,
+    arrivedAt: arrivedAt ?? this.arrivedAt,
+    notes: notes,
+    shipments: shipments ?? this.shipments,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
   );
 
-  /// The trip opened by «تفاصيل الرحلة» in the designs.
-  static const DriverTrip details = DriverTrip(
-    code: '56789',
-    fromCity: 'عمران',
-    toCity: 'تعز',
-    shipmentsCount: 20,
-    weightKg: 0,
-    driverName: 'أحمد النجاشي',
-  );
+  String get displayCode => tripNumber;
 
-  /// The «الرحلة النشطة / القادمة» card on «سجل الرحلات».
-  static const DriverTrip active = DriverTrip(
-    code: 'R105',
-    fromCity: 'صنعاء',
-    toCity: 'تعز',
-    shipmentsCount: 12,
-    weightKg: 850,
-    vehicleName: 'Toyota Hiace',
-    shipmentsLabel: '12 شحنة مجدولة',
-  );
+  String get shipmentsText => '$shipmentsCount شحنة';
 
-  /// Completed trips listed under «رحلات سابقة (مكتملة)».
-  static const List<DriverTrip> completed = [
-    DriverTrip(
-      code: 'R104',
-      fromCity: 'صنعاء',
-      toCity: 'إب',
-      shipmentsCount: 0,
-      weightKg: 0,
-      dateLabel: 'أمس',
-    ),
-    DriverTrip(
-      code: 'R103',
-      fromCity: 'صنعاء',
-      toCity: 'الحديدة',
-      shipmentsCount: 0,
-      weightKg: 0,
-      dateLabel: '18 سبتمبر',
-    ),
+  String get weightText => '${_formatWeight(totalWeight)} كجم';
+
+  bool get isScheduled => status == TripStatus.scheduled;
+  bool get isInProgress => status == TripStatus.inProgress;
+  bool get isCompleted => status == TripStatus.completed;
+
+  factory DriverTrip.fromJson(Map<String, dynamic> json) {
+    final rawShipments = json['shipments'];
+    return DriverTrip(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      tripNumber: json['trip_number']?.toString() ?? '',
+      sourceBranchId: (json['source_branch_id'] as num?)?.toInt() ?? 0,
+      destinationBranchId:
+          (json['destination_branch_id'] as num?)?.toInt() ?? 0,
+      driverUserId: (json['driver_user_id'] as num?)?.toInt() ?? 0,
+      status: TripStatus.fromValue(json['status']) ?? TripStatus.scheduled,
+      shipmentsCount: (json['shipments_count'] as num?)?.toInt() ?? 0,
+      totalWeight: (json['total_weight'] as num?)?.toDouble() ?? 0,
+      vehicleId: (json['vehicle_id'] as num?)?.toInt(),
+      departedAt: DateTime.tryParse(json['departed_at']?.toString() ?? ''),
+      arrivedAt: DateTime.tryParse(json['arrived_at']?.toString() ?? ''),
+      notes: json['notes']?.toString(),
+      shipments: rawShipments is List
+          ? rawShipments
+                .whereType<Map>()
+                .map((e) => TripShipment.fromJson(
+                      Map<String, dynamic>.from(e),
+                    ))
+                .toList()
+          : null,
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    id,
+    tripNumber,
+    sourceBranchId,
+    destinationBranchId,
+    driverUserId,
+    status,
+    shipmentsCount,
+    totalWeight,
+    vehicleId,
+    departedAt,
+    arrivedAt,
+    notes,
+    shipments,
+    createdAt,
+    updatedAt,
   ];
+}
+
+/// `850` for whole numbers, `6.8` otherwise — the designs write
+/// weights both ways.
+String _formatWeight(double value) {
+  if (value == value.roundToDouble()) return value.toInt().toString();
+  return value.toStringAsFixed(1);
 }
