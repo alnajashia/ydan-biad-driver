@@ -8,6 +8,7 @@
 /// branch names from the public reference data.
 library;
 
+export 'data/datasources/trip_otp_store.dart';
 export 'domain/entities/branch_directory.dart';
 export 'domain/entities/branch_ref.dart';
 export 'domain/entities/driver_trip.dart';

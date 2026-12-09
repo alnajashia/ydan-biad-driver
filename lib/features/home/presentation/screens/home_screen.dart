@@ -229,7 +229,79 @@ class _HomeScreenState extends State<HomeScreen> {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+        const SizedBox(height: AppSpacing.xxl),
+        const SectionTitle('مهامي'),
+        const SizedBox(height: AppSpacing.md),
+        if (state.orderedTasks.isEmpty)
+          const HomeCard(
+            child: AppEmptyView(
+              icon: Icons.assignment_outlined,
+              message: 'لا توجد مهام بعد',
+            ),
+          )
+        else
+          for (final task in state.orderedTasks) ...[
+            _TaskRow(
+              trip: task,
+              fromName: state.branches.nameOf(task.sourceBranchId),
+              toName: state.branches.nameOf(task.destinationBranchId),
+              onTap: () => widget.onOpenTripDetails(task.id),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
       ],
+    );
+  }
+}
+
+/// One row of the home «مهامي» list, fed by GET /driver/trips:
+/// the trip number, its route and status, plus the shipment count.
+/// Active trips sort first (see [TripsLoaded.orderedTasks]).
+class _TaskRow extends StatelessWidget {
+  const _TaskRow({
+    required this.trip,
+    required this.fromName,
+    required this.toName,
+    required this.onTap,
+  });
+
+  final DriverTrip trip;
+  final String fromName;
+  final String toName;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return HomeCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  trip.displayCode,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              StatusChip(label: trip.status.label),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          RouteRow(fromCity: fromName, toCity: toName),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'عدد الشحنات: ${trip.shipmentsCount} • الوزن: ${trip.weightText}',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/constants/app_enums.dart';
+import '../../../../core/errors/error_model.dart';
+import '../../../../core/errors/exceptions.dart';
 
 /// One shipment assigned to a trip, as embedded by the backend's
 /// `TripResource` when the shipments relation is loaded (trip
@@ -162,6 +164,38 @@ class DriverTrip extends Equatable {
     createdAt,
     updatedAt,
   ];
+}
+
+/// What POST /trips/{id}/depart returns: the started trip plus the
+/// ONE trip OTP (6 digits). The OTP is deliberately not part of
+/// `TripResource` — it only ever arrives in the depart response
+/// (and in the driver's depart notification), and the driver shows
+/// this same code at the source handover AND at the destination
+/// receipt (POST /trips/{id}/arrive {code}).
+class DepartResult extends Equatable {
+  const DepartResult({required this.trip, required this.otpCode});
+
+  final DriverTrip trip;
+
+  /// 6-digit trip OTP, e.g. `482916`.
+  final String otpCode;
+
+  factory DepartResult.fromJson(Map<String, dynamic> json) {
+    final tripJson = json['trip'];
+    final otp = json['otp_code']?.toString() ?? '';
+    if (tripJson is! Map || otp.isEmpty) {
+      throw ServerException(
+        const ErrorModel(statusCode: 0, message: 'Malformed server response'),
+      );
+    }
+    return DepartResult(
+      trip: DriverTrip.fromJson(Map<String, dynamic>.from(tripJson)),
+      otpCode: otp,
+    );
+  }
+
+  @override
+  List<Object?> get props => [trip, otpCode];
 }
 
 /// `850` for whole numbers, `6.8` otherwise — the designs write

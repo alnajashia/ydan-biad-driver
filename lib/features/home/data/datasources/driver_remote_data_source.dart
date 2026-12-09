@@ -32,15 +32,22 @@ class DriverRemoteDataSource {
     return DriverTrip.fromJson(_tripOf(response));
   }
 
-  /// POST /trips/{id}/depart → `{"trip": {...}}`.
-  Future<DriverTrip> depart(int id) async {
+  /// POST /trips/{id}/depart → `{"trip": {...}, "otp_code": "123456"}`.
+  /// The OTP is the trip's ONE code: the driver shows it at the
+  /// source handover and again at the destination receipt.
+  Future<DepartResult> depart(int id) async {
     final response = await _client.post(ApiEndpoints.tripDepart(id));
-    return DriverTrip.fromJson(_tripOf(response));
+    return DepartResult.fromJson(_asMap(response));
   }
 
-  /// POST /trips/{id}/arrive → `{"trip": {...}}`.
-  Future<DriverTrip> arrive(int id) async {
-    final response = await _client.post(ApiEndpoints.tripArrive(id));
+  /// POST /trips/{id}/arrive {code} → `{"trip": {...}}`.
+  /// The code is the SAME trip OTP from depart; a wrong/missing
+  /// code answers 422 (field `code`).
+  Future<DriverTrip> arrive(int id, {required String code}) async {
+    final response = await _client.post(
+      ApiEndpoints.tripArrive(id),
+      data: {'code': code},
+    );
     return DriverTrip.fromJson(_tripOf(response));
   }
 

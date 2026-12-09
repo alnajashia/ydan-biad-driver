@@ -26,6 +26,8 @@ class TripDetailsLoaded extends TripDetailsState {
     this.submitting = false,
     this.actionError,
     this.completedAction,
+    this.departedOtpCode,
+    this.storedOtpCode,
   });
 
   final DriverTrip trip;
@@ -42,18 +44,37 @@ class TripDetailsLoaded extends TripDetailsState {
   /// so the screen can navigate to the matching success page.
   final TripAction? completedAction;
 
+  /// The OTP returned by the depart that just succeeded in this
+  /// session (shown on the success screen).
+  final String? departedOtpCode;
+
+  /// The OTP read back from secure storage for this trip (set when
+  /// the trip is already in progress — e.g. after an app restart).
+  final String? storedOtpCode;
+
+  /// The code the driver currently holds for this trip, if any:
+  /// the one just issued, otherwise the stored one.
+  String? get tripOtp => departedOtpCode ?? storedOtpCode;
+
   TripDetailsLoaded copyWith({
     DriverTrip? trip,
     bool? submitting,
     String? actionError,
     bool clearActionError = false,
     TripAction? completedAction,
+    String? departedOtpCode,
+    String? storedOtpCode,
+    bool clearStoredOtp = false,
   }) => TripDetailsLoaded(
     trip: trip ?? this.trip,
     branches: branches,
     submitting: submitting ?? this.submitting,
     actionError: clearActionError ? null : (actionError ?? this.actionError),
     completedAction: completedAction ?? this.completedAction,
+    departedOtpCode: departedOtpCode ?? this.departedOtpCode,
+    storedOtpCode: clearStoredOtp
+        ? null
+        : (storedOtpCode ?? this.storedOtpCode),
   );
 
   @override
@@ -63,6 +84,8 @@ class TripDetailsLoaded extends TripDetailsState {
     submitting,
     actionError,
     completedAction,
+    departedOtpCode,
+    storedOtpCode,
   ];
 }
 

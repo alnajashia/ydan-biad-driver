@@ -68,6 +68,21 @@ class TripsLoaded extends TripsState {
       )
       .length;
 
+  /// The home «مهامي» order: active trips first (in progress,
+  /// then scheduled), then the finished history (completed, then
+  /// cancelled) — server order kept inside each group.
+  List<DriverTrip> get orderedTasks {
+    int rank(DriverTrip trip) => switch (trip.status) {
+      TripStatus.inProgress => 0,
+      TripStatus.scheduled => 1,
+      TripStatus.completed => 2,
+      TripStatus.cancelled => 3,
+    };
+    final ordered = List<DriverTrip>.of(trips);
+    ordered.sort((a, b) => rank(a).compareTo(rank(b)));
+    return ordered;
+  }
+
   int get totalTrips => trips.length;
 
   TripsLoaded copyWith({TripStatus? filter, bool clearFilter = false}) =>
