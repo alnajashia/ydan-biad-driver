@@ -11,7 +11,8 @@ import '../widgets/home_chrome.dart';
 
 /// «التحقق من الشحنات» as a pushed screen (from «بدء الرحلة» on
 /// the trip details): back arrow + title, no bottom navigation.
-/// Pops with `true` once the trip has departed.
+/// Pops with the trip OTP issued by depart, or `null` when the
+/// driver backs out before departing.
 class ShipmentVerificationScreen extends StatelessWidget {
   const ShipmentVerificationScreen({super.key, required this.tripId});
 
@@ -23,7 +24,7 @@ class ShipmentVerificationScreen extends StatelessWidget {
       appBar: homeAppBar(context, 'التحقق من الشحنات'),
       body: ShipmentVerificationBody(
         tripId: tripId,
-        onDeparted: () => Navigator.of(context).pop(true),
+        onDeparted: (otp) => Navigator.of(context).pop(otp),
       ),
     );
   }
@@ -49,8 +50,9 @@ class ShipmentVerificationBody extends StatelessWidget {
   final String? tripNumber;
 
   /// Called after the depart succeeds and the success dialog is
-  /// dismissed.
-  final VoidCallback? onDeparted;
+  /// dismissed, with the trip OTP issued by depart (or `null`
+  /// when no code was returned).
+  final ValueChanged<String?>? onDeparted;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +70,7 @@ class _VerificationContent extends StatefulWidget {
   const _VerificationContent({this.fallbackTripNumber, this.onDeparted});
 
   final String? fallbackTripNumber;
-  final VoidCallback? onDeparted;
+  final ValueChanged<String?>? onDeparted;
 
   @override
   State<_VerificationContent> createState() => _VerificationContentState();
@@ -109,7 +111,7 @@ class _VerificationContentState extends State<_VerificationContent> {
     context.read<TripDetailsCubit>().depart();
   }
 
-  Future<void> _onDeparted() async {
+  Future<void> _onDeparted(TripDetailsLoaded state) async {
     if (_successDialogShown) return;
     _successDialogShown = true;
     await showDialog<void>(
@@ -131,7 +133,7 @@ class _VerificationContentState extends State<_VerificationContent> {
       ),
     );
     if (!mounted) return;
-    widget.onDeparted?.call();
+    widget.onDeparted?.call(state.tripOtp);
   }
 
   @override
@@ -140,7 +142,8 @@ class _VerificationContentState extends State<_VerificationContent> {
       listenWhen: (previous, current) =>
           current is TripDetailsLoaded &&
           current.completedAction == TripAction.depart,
-      listener: (context, state) => _onDeparted(),
+      listener: (context, state) =>
+          _onDeparted(state as TripDetailsLoaded),
       builder: (context, state) {
         return switch (state) {
           TripDetailsLoading() => const AppLoading(),

@@ -49,49 +49,47 @@ class _TripDetailsView extends StatelessWidget {
   final VoidCallback? onTripChanged;
 
   Future<void> _startVerification(BuildContext context, DriverTrip trip) async {
-    final departed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+    // The verification flow pops with the trip OTP issued by depart
+    // (or `null` when the driver backs out before departing).
+    final otpCode = await Navigator.of(context).push<String?>(
+      MaterialPageRoute<String?>(
         builder: (_) => ShipmentVerificationScreen(tripId: trip.id),
       ),
     );
-    if (departed == true && context.mounted) {
+    if (otpCode != null && context.mounted) {
       // The trip departed from the verification flow — show the
-      // handover success and refresh the shell's trip lists.
+      // handover success (with the OTP) and refresh the shell's
+      // trip lists.
       onTripChanged?.call();
       await Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => TripSuccessScreen(
             trip: trip,
             kind: TripSuccessKind.departed,
+            otpCode: otpCode,
           ),
         ),
       );
     }
   }
 
-  Future<void> _confirmArrive(BuildContext context, DriverTrip trip) async {
-    final confirmed = await showDialog<bool>(
+  Future<void> _confirmArrive(
+    BuildContext context,
+    DriverTrip trip,
+    String? storedOtp,
+  ) async {
+    // The arrive code is the SAME trip OTP the driver already
+    // holds: prefill it from secure storage, let him correct it,
+    // and send it with POST /trips/{id}/arrive {code}.
+    final code = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('إنهاء الرحلة'),
-        content: Text(
-          'وصلت إلى فرع الوجهة؟ إنهاء الرحلة ${trip.tripNumber} '
-          'سيحوّل شحناتها إلى «وصلت إلى فرع الوجهة».',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('رجوع'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('تأكيد الوصول'),
-          ),
-        ],
+      builder: (dialogContext) => _ArriveCodeDialog(
+        trip: trip,
+        initialCode: storedOtp ?? '',
       ),
     );
-    if (confirmed == true && context.mounted) {
-      context.read<TripDetailsCubit>().arrive();
+    if (code != null && context.mounted) {
+      context.read<TripDetailsCubit>().arrive(code: code);
     }
   }
 
@@ -199,6 +197,55 @@ class _TripDetailsView extends StatelessWidget {
               ],
             ),
           ),
+          if (trip.isInProgress && state.tripOtp != null) ...[
+            const SizedBox(height: AppSpacing.xl),
+            HomeCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.hourglass_top_outlined,
+                        size: 22,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          'بانتظار تسليم الشحنات من موظف الفرع',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  const Text(
+                    'اعرض هذا الرمز على موظف الفرع / أمين المخزن '
+                    'ليتحقق منه من جهته ويسلّمك الشحنات.',
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Center(
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        state.tripOtp!,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: theme.colorScheme.primary,
+                          letterSpacing: 6,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  const Center(child: Text('رمز الرحلة')),
+                ],
+              ),
+            ),
+          ],
           if (shipments.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xl),
             const SectionTitle('شحنات الرحلة'),
@@ -265,7 +312,7 @@ class _TripDetailsView extends StatelessWidget {
                   isLoading: state.submitting,
                   onPressed: state.submitting
                       ? null
-                      : () => _confirmArrive(context, trip),
+                      : () => _confirmArrive(context, trip, state.tripOtp),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 AppButton.secondary(
@@ -366,4 +413,73 @@ String _formatDateTime(DateTime time) {
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(time.day)}/${two(time.month)}/${time.year} '
       '${two(time.hour)}:${two(time.minute)}';
+}
+
+/// Arrive confirmation: the trip OTP, prefilled from the code the
+/// driver already holds (secure storage), editable in case it was
+/// re-read from the notifications list. Pops with the 6-digit code,
+/// or `null` when the driver backs out.
+class _ArriveCodeDialog extends StatefulWidget {
+  const _ArriveCodeDialog({required this.trip, required this.initialCode});
+
+  final DriverTrip trip;
+  final String initialCode;
+
+  @override
+  State<_ArriveCodeDialog> createState() => _ArriveCodeDialogState();
+}
+
+class _ArriveCodeDialogState extends State<_ArriveCodeDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialCode);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('إنهاء الرحلة'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'وصلت إلى فرع الوجهة؟ أدخل رمز الرحلة الذي حصلت '
+            'عليه عند بدء الرحلة ${widget.trip.tripNumber} — سيحوّل '
+            'إنهاء الرحلة شحناتها إلى «وصلت إلى فرع الوجهة».',
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          TextField(
+            controller: _controller,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.ltr,
+            decoration: const InputDecoration(
+              labelText: 'رمز الرحلة',
+              hintText: '6 أرقام',
+              counterText: '',
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('رجوع'),
+        ),
+        FilledButton(
+          onPressed: _controller.text.trim().length == 6
+              ? () => Navigator.of(context).pop(_controller.text.trim())
+              : null,
+          child: const Text('تأكيد الوصول'),
+        ),
+      ],
+    );
+  }
 }

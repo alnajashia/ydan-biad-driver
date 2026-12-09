@@ -9,11 +9,24 @@ import '../widgets/home_chrome.dart';
 /// Full-screen success for a completed handover, from the designs
 /// (استلام الشحنة / تسليم الشحنة): big check, message, a totals
 /// card (total weight / shipments count) and «إنهاء».
+///
+/// After depart the screen also shows the trip OTP prominently:
+/// the driver shows this same code to the branch employee /
+/// warehouse keeper at the source handover and again at the
+/// destination receipt.
 class TripSuccessScreen extends StatelessWidget {
-  const TripSuccessScreen({super.key, required this.trip, required this.kind});
+  const TripSuccessScreen({
+    super.key,
+    required this.trip,
+    required this.kind,
+    this.otpCode,
+  });
 
   final DriverTrip trip;
   final TripSuccessKind kind;
+
+  /// The trip OTP, only for [TripSuccessKind.departed].
+  final String? otpCode;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +68,50 @@ class TripSuccessScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyLarge,
               ),
+              if (kind == TripSuccessKind.departed && otpCode != null) ...[
+                const SizedBox(height: AppSpacing.xxl),
+                HomeCard(
+                  child: Column(
+                    children: [
+                      Text(
+                        'رمز الرحلة',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          otpCode!,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.displaySmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primary,
+                            letterSpacing: 8,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        'اعرض هذا الرمز على موظف الفرع / أمين المخزن',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        'ستعطي نفس الرمز عند استلام الشحنات من الفرع '
+                        'المصدر وعند تسليمها في فرع الوجهة. تجده أيضاً '
+                        'في الإشعارات.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.xxl),
               HomeCard(
                 child: Row(
