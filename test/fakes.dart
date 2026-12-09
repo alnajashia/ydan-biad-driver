@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ydan_biad_driver/core/constants/app_enums.dart';
@@ -108,6 +109,53 @@ class FakeAuthRepository implements AuthRepository {
   Future<Result<AppUser?>> restoreSession() async => Success(sessionUser);
 }
 
+/// The trip OTP the fake depart returns — the one code per trip
+/// the backend issues (6 digits, as `TripOtp::generate()` does).
+const String kTripOtp = '482916';
+
+/// In-memory stand-in for the platform secure store, so widget
+/// tests can exercise [TripOtpStore] without a platform plugin.
+/// Mirrors the `flutter_secure_storage` method channel
+/// (`plugins.it_nomads.com/flutter_secure_storage`).
+final Map<String, String> _mockSecureStorage = {};
+
+void _installMockSecureStorage() {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(
+        const MethodChannel(
+          'plugins.it_nomads.com/flutter_secure_storage',
+        ),
+        (MethodCall call) async {
+          final args = (call.arguments as Map?)?.cast<String, Object?>();
+          final key = args?['key'] as String?;
+          switch (call.method) {
+            case 'write':
+              if (key != null) {
+                _mockSecureStorage[key] = args?['value'] as String? ?? '';
+              }
+              return null;
+            case 'read':
+              return key == null ? null : _mockSecureStorage[key];
+            case 'delete':
+              if (key != null) _mockSecureStorage.remove(key);
+              return null;
+            case 'deleteAll':
+              _mockSecureStorage.clear();
+              return null;
+            case 'readAll':
+              return Map<String, String>.of(_mockSecureStorage);
+            case 'containsKey':
+              return key != null && _mockSecureStorage.containsKey(key);
+            default:
+              return null;
+          }
+        },
+      );
+}
+
+/// Clears the mocked secure store between tests (stored trip OTPs).
+void clearMockSecureStorage() => _mockSecureStorage.clear();
+
 /// Driver-data fake backed by mutable fixture state. Depart and
 /// arrive flip the stored trips' statuses like the server does.
 class FakeDriverRepository implements DriverRepository {
@@ -120,6 +168,8 @@ class FakeDriverRepository implements DriverRepository {
   Failure? arriveFailure;
   final List<int> departedIds = [];
   final List<int> arrivedIds = [];
+  final List<String> arrivedCodes = [];
+  final Map<int, String> departOtpCodes = {};
 
   @override
   Future<Result<List<DriverTrip>>> trips({TripStatus? status}) async {
@@ -141,16 +191,23 @@ class FakeDriverRepository implements DriverRepository {
   }
 
   @override
-  Future<Result<DriverTrip>> depart(int id) async {
+  Future<Result<DepartResult>> depart(int id) async {
     if (departFailure != null) return ResultFailure(departFailure!);
     departedIds.add(id);
-    return Success(_transition(id, TripStatus.inProgress));
+    departOtpCodes[id] = kTripOtp;
+    return Success(
+      DepartResult(
+        trip: _transition(id, TripStatus.inProgress),
+        otpCode: kTripOtp,
+      ),
+    );
   }
 
   @override
-  Future<Result<DriverTrip>> arrive(int id) async {
+  Future<Result<DriverTrip>> arrive(int id, {required String code}) async {
     if (arriveFailure != null) return ResultFailure(arriveFailure!);
     arrivedIds.add(id);
+    arrivedCodes.add(code);
     return Success(_transition(id, TripStatus.completed));
   }
 
@@ -219,6 +276,7 @@ registerTestDependencies() async {
   // fakes never touch it, but Injection.init builds TokenStorage
   // around it — reads/writes only happen through real repos.
   TestWidgetsFlutterBinding.ensureInitialized();
+  _installMockSecureStorage();
   await Injection.init();
   registerThemeDependencies(sl);
   final auth = FakeAuthRepository();
