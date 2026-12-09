@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 
 import '../../../core/network/api_client.dart';
 import 'data/datasources/driver_remote_data_source.dart';
+import 'data/datasources/trip_otp_store.dart';
 import 'data/repositories/driver_repository_impl.dart';
 import 'domain/repositories/driver_repository.dart';
 import 'presentation/cubit/trip_details_cubit.dart';
@@ -17,9 +18,12 @@ void registerHomeDependencies(GetIt sl) {
       () => DriverRepositoryImpl(sl()),
     );
   }
+  if (!sl.isRegistered<TripOtpStore>()) {
+    sl.registerLazySingleton<TripOtpStore>(() => TripOtpStore(sl()));
+  }
   sl.registerFactory(() => TripsCubit(sl()));
   sl.registerFactory(() => VehiclesCubit(sl()));
   sl.registerFactoryParam<TripDetailsCubit, int, void>(
-    (tripId, _) => TripDetailsCubit(sl(), tripId),
+    (tripId, _) => TripDetailsCubit(sl(), tripId, sl()),
   );
 }

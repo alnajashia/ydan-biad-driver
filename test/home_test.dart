@@ -16,6 +16,7 @@ void main() {
 
   setUp(() {
     auth.sessionUser = kDriverUser;
+    clearMockSecureStorage();
     driver.tripsFailure = null;
     driver.tripsData = [
       tripFromJson(
@@ -63,6 +64,22 @@ void main() {
 
     expect(find.text('غير متاح للعمل'), findsOneWidget);
     expect(find.text('لن تصل إليك رحلات جديدة'), findsOneWidget);
+  });
+
+  testWidgets('Home tasks list shows active trips before completed ones',
+      (tester) async {
+    await pumpApp(tester);
+
+    expect(find.text('مهامي'), findsOneWidget);
+    // The scheduled trip and the completed trip both appear as
+    // task rows (bare trip numbers, not the next-trip card text).
+    expect(find.text('TRP-000105'), findsOneWidget);
+    expect(find.text('TRP-000104'), findsOneWidget);
+    final activeTop = tester.getTopLeft(find.text('TRP-000105')).dy;
+    final doneTop = tester.getTopLeft(find.text('TRP-000104')).dy;
+    expect(activeTop, lessThan(doneTop));
+    expect(find.text('مجدولة'), findsWidgets);
+    expect(find.text('مكتملة'), findsWidgets);
   });
 
   testWidgets('Home shows an honest empty state when no trip is upcoming',

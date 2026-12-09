@@ -17,6 +17,16 @@ class AppNotification {
   final bool isRead;
   final DateTime? createdAt;
 
+  /// The trip OTP carried by this notification, when it is one.
+  /// The depart notification's body reads «رمز الرحلة: 482916. …» —
+  /// the same code the depart response returns, so the driver can
+  /// re-read it here if the local copy is gone. `null` for every
+  /// other notification (and for bodies without a 6-digit code).
+  String? get tripOtp {
+    final match = RegExp(r'رمز الرحلة:\s*(\d{6})').firstMatch(body);
+    return match?.group(1);
+  }
+
   AppNotification copyWith({bool? isRead}) => AppNotification(
     id: id,
     title: title,

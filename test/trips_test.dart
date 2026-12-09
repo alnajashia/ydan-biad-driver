@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ydan_biad_driver/core/constants/app_enums.dart';
+import 'package:ydan_biad_driver/core/di/injection.dart';
 import 'package:ydan_biad_driver/core/errors/failure.dart';
 import 'package:ydan_biad_driver/core/theme/app_theme.dart';
 import 'package:ydan_biad_driver/features/home/home.dart';
@@ -42,12 +43,15 @@ void main() {
     driver.arriveFailure = null;
     driver.departedIds.clear();
     driver.arrivedIds.clear();
+    driver.arrivedCodes.clear();
+    driver.departOtpCodes.clear();
     driver.tripsData = [];
     driver.vehiclesData = [];
     notifications.failure = null;
     notifications.items = [];
     notifications.markedRead.clear();
     notifications.markAllReadCalls = 0;
+    clearMockSecureStorage();
   });
 
   Future<void> pump(WidgetTester tester, Widget home) async {
@@ -197,14 +201,26 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(driver.departedIds, [1]);
+      expect(driver.departOtpCodes[1], kTripOtp);
       expect(find.text('تم التحقق من الشحنات وبدأت الرحلة'), findsOneWidget);
 
       await tester.tap(find.text('حسناً'));
       await tester.pumpAndSettle();
 
-      // The details screen replaced itself with the success page.
+      // The details screen replaced itself with the success page,
+      // showing the ONE trip OTP prominently.
       expect(find.text('بدأت الرحلة بنجاح'), findsOneWidget);
+      expect(find.text('رمز الرحلة'), findsOneWidget);
+      expect(find.text(kTripOtp), findsOneWidget);
+      expect(
+        find.text('اعرض هذا الرمز على موظف الفرع / أمين المخزن'),
+        findsOneWidget,
+      );
       expect(find.text('إنهاء'), findsOneWidget);
+
+      // The OTP is persisted in secure storage for the handover
+      // and the later arrive step.
+      expect(await sl<TripOtpStore>().readOtp(1), kTripOtp);
     });
 
     testWidgets('a 422 on depart is surfaced (translated) in verification',
@@ -255,16 +271,63 @@ void main() {
       expect(find.text('في الطريق'), findsWidgets);
       await tester.tap(find.text('إنهاء الرحلة / الوصول'));
       await tester.pumpAndSettle();
-      expect(find.text('تأكيد الوصول'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'تأكيد الوصول'));
+      // The confirm dialog asks for the trip OTP; no stored code
+      // yet, so the field starts empty and confirm is disabled.
+      expect(find.text('رمز الرحلة'), findsOneWidget);
+      final confirm = find.widgetWithText(FilledButton, 'تأكيد الوصول');
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      await tester.enterText(find.byType(TextField), kTripOtp);
+      await tester.pump();
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
+      await tester.tap(confirm);
       await tester.pumpAndSettle();
 
       expect(driver.arrivedIds, [2]);
+      expect(driver.arrivedCodes, [kTripOtp]);
       expect(find.text('اكتملت الرحلة بنجاح'), findsOneWidget);
       expect(
         find.text('تم تسليم 3 شحنة لأمين مخزن فرع الوجهة بنجاح.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('arrive code is prefilled from the stored trip OTP',
+        (tester) async {
+      await sl<TripOtpStore>().saveOtp(2, kTripOtp);
+      driver.tripsData = [
+        tripFromJson(
+          tripJson(id: 2, number: 'TRP-000106', status: 'in_progress'),
+        ),
+      ];
+      await pump(tester, const TripDetailsScreen(tripId: 2));
+
+      // The in-progress details show the «waiting for handover»
+      // state with the code the driver shows at the branch.
+      expect(
+        find.text('بانتظار تسليم الشحنات من موظف الفرع'),
+        findsOneWidget,
+      );
+      expect(find.text(kTripOtp), findsOneWidget);
+
+      // The handover card pushes the arrive button below the
+      // lazily-built area — scroll it into view before tapping.
+      await tester.scrollUntilVisible(
+        find.text('إنهاء الرحلة / الوصول'),
+        200,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('إنهاء الرحلة / الوصول'));
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller?.text, kTripOtp);
+      await tester.tap(find.widgetWithText(FilledButton, 'تأكيد الوصول'));
+      await tester.pumpAndSettle();
+
+      expect(driver.arrivedIds, [2]);
+      expect(driver.arrivedCodes, [kTripOtp]);
+      expect(find.text('اكتملت الرحلة بنجاح'), findsOneWidget);
+      // The code is spent: the stored copy is dropped.
+      expect(await sl<TripOtpStore>().readOtp(2), isNull);
     });
 
     testWidgets('a 422 on arrive stays on the details with the message',
@@ -284,10 +347,42 @@ void main() {
 
       await tester.tap(find.text('إنهاء الرحلة / الوصول'));
       await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), kTripOtp);
+      await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, 'تأكيد الوصول'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('لا يمكن إنهاء الرحلة'), findsOneWidget);
+      expect(find.text('اكتملت الرحلة بنجاح'), findsNothing);
+    });
+
+    testWidgets('a wrong trip OTP (422 on code) is translated to Arabic',
+        (tester) async {
+      driver.tripsData = [
+        tripFromJson(
+          tripJson(id: 2, number: 'TRP-000106', status: 'in_progress'),
+        ),
+      ];
+      driver.arriveFailure = const ServerFailure(
+        'Verification code is invalid or expired.',
+        fieldErrors: {
+          'code': ['Verification code is invalid or expired.'],
+        },
+      );
+      await pump(tester, const TripDetailsScreen(tripId: 2));
+
+      await tester.tap(find.text('إنهاء الرحلة / الوصول'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '000000');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'تأكيد الوصول'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('رمز الرحلة غير صحيح أو منتهٍ'),
+        findsOneWidget,
+      );
+      expect(driver.arrivedIds, isEmpty);
       expect(find.text('اكتملت الرحلة بنجاح'), findsNothing);
     });
   });
@@ -368,6 +463,38 @@ void main() {
       await tester.tap(find.text('تحديد الكل كمقروء'));
       await tester.pumpAndSettle();
       expect(notifications.markAllReadCalls, 1);
+    });
+
+    testWidgets('the depart notification surfaces its trip OTP',
+        (tester) async {
+      notifications.items = [
+        AppNotification(
+          id: 1,
+          title: 'بدأت الرحلة TRP-000105',
+          body:
+              'رمز الرحلة: $kTripOtp. أظهر هذا الرمز عند استلام الشحنات '
+              'من الفرع المصدر وعند تسليمها في فرع الوجهة.',
+          isRead: false,
+          createdAt: DateTime.now(),
+        ),
+        AppNotification(
+          id: 2,
+          title: 'تنبيه صيانة',
+          body: 'موعد صيانة المركبة اقترب',
+          isRead: false,
+          createdAt: DateTime.now(),
+        ),
+      ];
+      await pump(
+        tester,
+        NotificationsScreen(
+          cubit: NotificationsCubit(notifications)..load(),
+        ),
+      );
+
+      expect(find.text('بدأت الرحلة TRP-000105'), findsOneWidget);
+      expect(find.byKey(const ValueKey('trip-otp-chip')), findsOneWidget);
+      expect(find.textContaining('رمز الرحلة: $kTripOtp'), findsWidgets);
     });
 
     testWidgets('empty state when there are no notifications',

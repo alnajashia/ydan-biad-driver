@@ -135,7 +135,7 @@ class _ShipmentsTab extends StatelessWidget {
       key: ValueKey('verify-tab-${trip.id}'),
       tripId: trip.id,
       tripNumber: trip.tripNumber,
-      onDeparted: () => context.read<TripsCubit>().refresh(),
+      onDeparted: (_) => context.read<TripsCubit>().refresh(),
     );
   }
 }

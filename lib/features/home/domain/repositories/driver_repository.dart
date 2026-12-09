@@ -16,12 +16,14 @@ abstract interface class DriverRepository {
   Future<Result<DriverTrip>> trip(int id);
 
   /// POST /trips/{id}/depart — starts a scheduled trip; its
-  /// shipments move to `in_transit` on the server.
-  Future<Result<DriverTrip>> depart(int id);
+  /// shipments move to `in_transit` on the server. Returns the
+  /// trip plus its ONE trip OTP (shown at both handovers).
+  Future<Result<DepartResult>> depart(int id);
 
-  /// POST /trips/{id}/arrive — completes an in-progress trip; its
-  /// shipments move to `arrived_at_destination_branch`.
-  Future<Result<DriverTrip>> arrive(int id);
+  /// POST /trips/{id}/arrive {code} — completes an in-progress
+  /// trip; its shipments move to `arrived_at_destination_branch`.
+  /// [code] is the same trip OTP returned by [depart].
+  Future<Result<DriverTrip>> arrive(int id, {required String code});
 
   /// GET /driver/vehicle — my vehicles (empty list when none).
   Future<Result<List<Vehicle>>> vehicles();

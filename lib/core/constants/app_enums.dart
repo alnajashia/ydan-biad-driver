@@ -74,6 +74,10 @@ enum TripStatus {
 /// (app/Features/Customers/Domain/Enums) with Arabic display labels.
 enum ShipmentStatus {
   pending('pending', 'قيد الانتظار'),
+  withPickupCourier(
+    'with_pickup_courier',
+    'عند الموصل (مدينة المرسل)',
+  ),
   inTransit('in_transit', 'قيد النقل'),
   atBranch('at_branch', 'في الفرع'),
   inWarehouse('in_warehouse', 'في المستودع'),
