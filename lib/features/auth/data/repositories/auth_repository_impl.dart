@@ -1,0 +1,108 @@
+import '../../../../core/constants/app_enums.dart';
+import '../../../../core/errors/failure.dart';
+import '../../../../core/errors/failure_mapper.dart';
+import '../../../../core/utils/result.dart';
+import '../../domain/entities/app_user.dart';
+import '../../domain/repositories/auth_repository.dart';
+import '../datasources/auth_local_data_source.dart';
+import '../datasources/auth_remote_data_source.dart';
+import '../models/user_model.dart';
+
+class AuthRepositoryImpl implements AuthRepository {
+  const AuthRepositoryImpl(this._remote, this._local);
+
+  final AuthRemoteDataSource _remote;
+  final AuthLocalDataSource _local;
+
+  @override
+  Future<Result<AppUser>> login({
+    required String phone,
+    required String password,
+  }) async {
+    try {
+      final session = await _remote.login(phone: phone, password: password);
+      final user = UserModel.fromJson(session.userJson);
+
+      // Driver-only guard: a valid backend login is not enough —
+      // the account must belong to a driver and be active. Nothing
+      // is persisted when the guard refuses the sign-in.
+      if (user.role != UserRole.driver) {
+        return const ResultFailure(
+          ServerFailure(
+            'هذا التطبيق مخصص للسائقين فقط. حسابك ليس حساب سائق.',
+          ),
+        );
+      }
+      if (user.status != UserStatus.active) {
+        return const ResultFailure(
+          ServerFailure(
+            'حسابك غير مفعّل بعد. تواصل مع الإدارة لتفعيل الحساب.',
+          ),
+        );
+      }
+
+      await _local.saveSession(session);
+      final cached = _local.cachedUser;
+      if (cached == null) {
+        return const ResultFailure(ServerFailure('Malformed login response'));
+      }
+      return Success(cached);
+    } catch (e) {
+      return ResultFailure(mapExceptionToFailure(e));
+    }
+  }
+
+  @override
+  Future<Result<void>> logout() async {
+    try {
+      if (await _local.hasSession) {
+        try {
+          await _remote.logout();
+        } catch (_) {
+          // Best effort: a dead network must not trap the user
+          // in a session they asked to end.
+        }
+      }
+    } finally {
+      await _local.clearSession();
+    }
+    return const Success(null);
+  }
+
+  @override
+  Future<Result<AppUser?>> restoreSession() async {
+    bool hasSession;
+    try {
+      hasSession = await _local.hasSession;
+    } catch (_) {
+      // Secure storage unavailable (e.g. keystore failure): treat
+      // as signed out rather than trapping the app on a splash.
+      hasSession = false;
+    }
+    if (!hasSession) return const Success(null);
+    final cached = _local.cachedUser;
+    // A cached non-driver (or no longer active) user must not
+    // reopen the shell — the app is driver-only.
+    if (cached != null &&
+        (cached.role != UserRole.driver ||
+            cached.status != UserStatus.active)) {
+      await _local.clearSession();
+      return const Success(null);
+    }
+    try {
+      final fresh = await _remote.currentUser();
+      if (fresh.role != UserRole.driver ||
+          fresh.status != UserStatus.active) {
+        await _local.clearSession();
+        return const Success(null);
+      }
+      await _local.saveUser(fresh);
+      return Success(fresh);
+    } catch (_) {
+      // Offline or expired beyond refresh: fall back to the
+      // cached user so the app still opens into the shell; the
+      // refresh interceptor handles token renewal on real calls.
+      return Success(cached);
+    }
+  }
+}

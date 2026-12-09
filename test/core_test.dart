@@ -97,6 +97,20 @@ void main() {
       expect(Gender.fromValue('female'), Gender.female);
       expect(UserRole.fromValue('unknown'), isNull);
     });
+
+    test('driver-era enums match the PHP enums (phases 1-4)', () {
+      expect(UserRole.driver.value, 'driver');
+      expect(UserRole.courier.value, 'courier');
+      expect(TripStatus.inProgress.value, 'in_progress');
+      expect(TripStatus.fromValue('scheduled'), TripStatus.scheduled);
+      expect(
+        ShipmentStatus.arrivedAtDestinationBranch.value,
+        'arrived_at_destination_branch',
+      );
+      expect(VehicleType.motorcycle.value, 'motorcycle');
+      expect(VehicleStatus.fromValue('maintenance'),
+          VehicleStatus.maintenance);
+    });
   });
 
   group('Formatters', () {

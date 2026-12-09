@@ -3,11 +3,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../theme/presentation/cubit/theme_cubit.dart';
-import '../../domain/entities/driver_profile.dart';
+import '../cubit/trips_cubit.dart';
+import '../cubit/vehicles_cubit.dart';
 import '../widgets/home_chrome.dart';
 
-/// «حسابي» — driver identity card, stats and app settings.
+/// «حسابي» — driver identity from the auth session (GET /user),
+/// real stats (trips + vehicles), app settings and logout.
 /// The dark-mode switch is wired to the theme feature's
 /// [ThemeCubit], so it really switches the app theme.
 class ProfileScreen extends StatefulWidget {
@@ -22,10 +27,39 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _notifications = true;
 
+  Future<void> _confirmLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تسجيل الخروج'),
+        content: const Text('هل تريد تسجيل الخروج من حسابك؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('تسجيل الخروج'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      context.read<AuthCubit>().logout();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final profile = DriverProfile.sample;
+    final user = context.watch<AuthCubit>().currentUser;
+    final tripsState = context.watch<TripsCubit>().state;
+    final vehiclesState = context.watch<VehiclesCubit>().state;
+    final totalTrips = tripsState is TripsLoaded ? tripsState.totalTrips : null;
+    final vehiclesCount = vehiclesState is VehiclesLoaded
+        ? vehiclesState.vehicles.length
+        : null;
 
     return Scaffold(
       body: SafeArea(
@@ -46,26 +80,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: AppColors.secondaryLight,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.person_outline,
-                      color: AppColors.secondary,
-                      size: 44,
+                    child: Center(
+                      child: Text(
+                        user?.initial ?? '؟',
+                        style: theme.textTheme.headlineLarge?.copyWith(
+                          color: AppColors.secondary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Text(
-                    profile.fullName,
+                    user?.fullName ?? '',
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    profile.verifiedRoleLabel,
-                    style: theme.textTheme.bodyMedium,
-                  ),
+                  Text('سائق وناقل معتمد', style: theme.textTheme.bodyMedium),
                   const SizedBox(height: AppSpacing.md),
-                  const StatusChip(label: 'حساب نشط'),
+                  StatusChip(
+                    label: user?.isActive == true ? 'حساب نشط' : 'حساب غير مفعّل',
+                  ),
                 ],
               ),
             ),
@@ -83,22 +120,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
-                  _ProfileRow(label: 'رقم الهاتف', value: profile.phone),
+                  _ProfileRow(
+                    label: 'رقم الهاتف',
+                    value: user == null
+                        ? null
+                        : Formatters.yemeniPhone(user.phone),
+                  ),
                   const Divider(height: 1),
                   _ProfileRow(
                     label: 'المركبات المسجلة',
-                    value: '${profile.registeredVehicles} مركبات',
+                    value: vehiclesCount == null
+                        ? null
+                        : '$vehiclesCount مركبات',
                     onTap: widget.onOpenVehicles,
                   ),
                   const Divider(height: 1),
                   _ProfileRow(
                     label: 'إجمالي الرحلات',
-                    value: '${profile.totalTrips} رحلة',
-                  ),
-                  const Divider(height: 1),
-                  _ProfileRow(
-                    label: 'التقييم العام',
-                    value: '⭐ ${profile.rating}',
+                    value: totalTrips == null ? null : '$totalTrips رحلة',
                   ),
                 ],
               ),
@@ -149,6 +188,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+            AppButton(
+              label: 'تسجيل الخروج',
+              variant: AppButtonVariant.secondary,
+              icon: Icons.logout,
+              height: 48,
+              onPressed: _confirmLogout,
             ),
           ],
         ),

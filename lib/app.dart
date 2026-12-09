@@ -5,20 +5,29 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/config/app_config.dart';
 import 'core/di/injection.dart';
 import 'core/theme/app_theme.dart';
-import 'features/theme/presentation/cubit/theme_cubit.dart';
+import 'core/widgets/app_states.dart';
+import 'features/auth/auth.dart';
 import 'features/home/home.dart';
+import 'features/theme/presentation/cubit/theme_cubit.dart';
 
 /// Root widget. Arabic (RTL) is the default locale, matching the
 /// product design; English is available as a secondary locale.
-/// The theme is the single brand theme from `core/theme`; the theme
-/// feature only switches its mode (system / light / dark).
+/// The theme is the single brand theme from `core/theme`; the
+/// theme feature only switches its mode (system / light / dark).
+///
+/// The auth gate maps the session state to: a splash while the
+/// session restores, the login screen when signed out, and the
+/// driver shell when signed in.
 class YdanBiadApp extends StatelessWidget {
   const YdanBiadApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<ThemeCubit>()..load(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => sl<ThemeCubit>()..load()),
+        BlocProvider(create: (_) => sl<AuthCubit>()..appStarted()),
+      ],
       child: BlocBuilder<ThemeCubit, ThemeMode>(
         builder: (context, themeMode) {
           return MaterialApp(
@@ -34,7 +43,15 @@ class YdanBiadApp extends StatelessWidget {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: const HomeShell(),
+            home: BlocBuilder<AuthCubit, AuthState>(
+              builder: (context, state) {
+                return switch (state) {
+                  AuthUnknown() => const Scaffold(body: AppLoading()),
+                  AuthAuthenticated() => const HomeShell(),
+                  AuthUnauthenticated() => const LoginScreen(),
+                };
+              },
+            ),
           );
         },
       ),

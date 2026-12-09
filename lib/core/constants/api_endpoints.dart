@@ -1,5 +1,5 @@
 /// Laravel (ydan-biad) API endpoints — verified against the backend
-/// repo `alnajashia/ydan-biad` (routes/api.php, main @ 04db890).
+/// tree `~/workspace/backend-phase1` (routes/api.php, phases 1–7).
 /// Paths only, without the base URL (which already ends in `/api`).
 abstract final class ApiEndpoints {
   // Public (throttled: register 10/min, login & refresh 5/min)
@@ -26,4 +26,22 @@ abstract final class ApiEndpoints {
   // Customers (account.active)
   static const String customers = '/customers';
   static String customerById(Object id) => '/customers/$id';
+
+  // Driver self-service (role:driver) — my trips and my vehicle(s).
+  static const String driverTrips = '/driver/trips';
+  static String driverTripById(Object id) => '/driver/trips/$id';
+  static const String driverVehicle = '/driver/vehicle';
+
+  // Trip lifecycle transitions (role:admin,employee,driver; the
+  // assigned driver may depart/arrive his own trips).
+  static String tripDepart(Object id) => '/trips/$id/depart';
+  static String tripArrive(Object id) => '/trips/$id/arrive';
+
+  // Shared notifications (every authenticated active user).
+  static const String notifications = '/notifications';
+  static String notificationRead(Object id) => '/notifications/$id/read';
+  static const String notificationsReadAll = '/notifications/read-all';
+
+  // Public reference data (branch names for trip routes).
+  static const String referenceBranches = '/customer/reference/branches';
 }

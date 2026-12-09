@@ -1,55 +1,117 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../domain/entities/shipment_item.dart';
+import '../../../../core/widgets/app_states.dart';
+import '../../domain/entities/driver_trip.dart';
+import '../cubit/trip_details_cubit.dart';
 import '../widgets/home_chrome.dart';
 
-/// «التحقق من الشحنات» as a pushed screen (from «بدء» on the trip
-/// details): back arrow + title, no bottom navigation.
+/// «التحقق من الشحنات» as a pushed screen (from «بدء الرحلة» on
+/// the trip details): back arrow + title, no bottom navigation.
+/// Pops with `true` once the trip has departed.
 class ShipmentVerificationScreen extends StatelessWidget {
-  const ShipmentVerificationScreen({super.key});
+  const ShipmentVerificationScreen({super.key, required this.tripId});
+
+  final int tripId;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: homeAppBar(context, 'التحقق من الشحنات'),
       body: ShipmentVerificationBody(
-        onCompleted: () {
-          // Success confirmed — back to the home shell.
-          Navigator.of(context).popUntil((route) => route.isFirst);
-        },
+        tripId: tripId,
+        onDeparted: () => Navigator.of(context).pop(true),
       ),
     );
   }
 }
 
 /// The verification content itself, reused by
-/// [ShipmentVerificationScreen] and by the «شحناتي» tab of the home
-/// shell (where [onCompleted] simply resets the checks).
-class ShipmentVerificationBody extends StatefulWidget {
-  const ShipmentVerificationBody({super.key, required this.onCompleted});
+/// [ShipmentVerificationScreen] and by the «شحناتي» tab of the
+/// home shell. It loads the trip's real shipments, lets the driver
+/// tick each one off, and — once all are checked and confirmed —
+/// departs the trip through POST /trips/{id}/depart.
+class ShipmentVerificationBody extends StatelessWidget {
+  const ShipmentVerificationBody({
+    super.key,
+    required this.tripId,
+    this.tripNumber,
+    this.onDeparted,
+  });
 
-  final VoidCallback onCompleted;
+  final int tripId;
+
+  /// Shown in the header when known upfront (the shell tab);
+  /// otherwise read from the loaded trip.
+  final String? tripNumber;
+
+  /// Called after the depart succeeds and the success dialog is
+  /// dismissed.
+  final VoidCallback? onDeparted;
 
   @override
-  State<ShipmentVerificationBody> createState() =>
-      _ShipmentVerificationBodyState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => sl<TripDetailsCubit>(param1: tripId)..load(),
+      child: _VerificationContent(
+        fallbackTripNumber: tripNumber,
+        onDeparted: onDeparted,
+      ),
+    );
+  }
 }
 
-class _ShipmentVerificationBodyState extends State<ShipmentVerificationBody> {
+class _VerificationContent extends StatefulWidget {
+  const _VerificationContent({this.fallbackTripNumber, this.onDeparted});
+
+  final String? fallbackTripNumber;
+  final VoidCallback? onDeparted;
+
+  @override
+  State<_VerificationContent> createState() => _VerificationContentState();
+}
+
+class _VerificationContentState extends State<_VerificationContent> {
   final Set<int> _checked = {};
+  bool _successDialogShown = false;
 
-  int get _total => ShipmentItem.sample.length;
-  bool get _allChecked => _checked.length == _total;
-
-  void _toggle(int index) {
+  void _toggle(int shipmentId) {
     setState(() {
-      if (!_checked.add(index)) _checked.remove(index);
+      if (!_checked.add(shipmentId)) _checked.remove(shipmentId);
     });
   }
 
-  Future<void> _complete() async {
+  Future<void> _confirmAndDepart(DriverTrip trip) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('بدء الرحلة'),
+        content: Text(
+          'تم التحقق من جميع الشحنات (${trip.shipmentsCount}). '
+          'بدء الرحلة الآن؟ ستتحول الشحنات إلى «قيد النقل».',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('رجوع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('بدء الرحلة'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    context.read<TripDetailsCubit>().depart();
+  }
+
+  Future<void> _onDeparted() async {
+    if (_successDialogShown) return;
+    _successDialogShown = true;
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -59,6 +121,7 @@ class _ShipmentVerificationBodyState extends State<ShipmentVerificationBody> {
           size: 44,
         ),
         title: const Text('تم التحقق من الشحنات وبدأت الرحلة'),
+        content: const Text('تم استلام شحناتك من أمين المخزن بنجاح.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
@@ -68,13 +131,36 @@ class _ShipmentVerificationBodyState extends State<ShipmentVerificationBody> {
       ),
     );
     if (!mounted) return;
-    setState(_checked.clear);
-    widget.onCompleted();
+    widget.onDeparted?.call();
   }
 
   @override
   Widget build(BuildContext context) {
+    return BlocConsumer<TripDetailsCubit, TripDetailsState>(
+      listenWhen: (previous, current) =>
+          current is TripDetailsLoaded &&
+          current.completedAction == TripAction.depart,
+      listener: (context, state) => _onDeparted(),
+      builder: (context, state) {
+        return switch (state) {
+          TripDetailsLoading() => const AppLoading(),
+          TripDetailsError(:final message) => AppErrorView(
+            message: message,
+            onRetry: () => context.read<TripDetailsCubit>().load(),
+          ),
+          TripDetailsLoaded() => _buildContent(context, state),
+        };
+      },
+    );
+  }
+
+  Widget _buildContent(BuildContext context, TripDetailsLoaded state) {
     final theme = Theme.of(context);
+    final trip = state.trip;
+    final shipments = trip.shipments ?? const <TripShipment>[];
+    final total = shipments.length;
+    final allChecked = total > 0 && _checked.length >= total;
+
     return SafeArea(
       child: Column(
         children: [
@@ -87,7 +173,7 @@ class _ShipmentVerificationBodyState extends State<ShipmentVerificationBody> {
               children: [
                 Center(
                   child: Text(
-                    ShipmentItem.taskCode,
+                    '#${widget.fallbackTripNumber ?? trip.tripNumber}',
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -96,7 +182,7 @@ class _ShipmentVerificationBodyState extends State<ShipmentVerificationBody> {
                 const SizedBox(height: AppSpacing.md),
                 Center(
                   child: Text(
-                    'تم التحقق من ${_checked.length} من $_total',
+                    'تم التحقق من ${_checked.length} من $total',
                     style: theme.textTheme.bodyLarge,
                   ),
                 ),
@@ -106,7 +192,7 @@ class _ShipmentVerificationBodyState extends State<ShipmentVerificationBody> {
                   child: ClipRRect(
                     borderRadius: AppRadius.borderPill,
                     child: LinearProgressIndicator(
-                      value: _total == 0 ? 0 : _checked.length / _total,
+                      value: total == 0 ? 0 : _checked.length / total,
                       minHeight: 9,
                       backgroundColor: theme.colorScheme.surfaceContainerLow,
                       color: AppColors.secondary,
@@ -121,14 +207,37 @@ class _ShipmentVerificationBodyState extends State<ShipmentVerificationBody> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                for (var i = 0; i < ShipmentItem.sample.length; i++) ...[
-                  _ShipmentCard(
-                    index: i,
-                    item: ShipmentItem.sample[i],
-                    checked: _checked.contains(i),
-                    onTap: () => _toggle(i),
+                if (total == 0)
+                  const AppEmptyView(
+                    icon: Icons.inventory_2_outlined,
+                    message: 'لا توجد شحنات مسندة إلى هذه الرحلة بعد',
+                  )
+                else
+                  for (var i = 0; i < shipments.length; i++) ...[
+                    _ShipmentCard(
+                      index: i,
+                      shipment: shipments[i],
+                      checked: _checked.contains(shipments[i].id),
+                      onTap: () => _toggle(shipments[i].id),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                if (state.actionError != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.errorContainer,
+                      borderRadius: AppRadius.borderMd,
+                    ),
+                    child: Text(
+                      state.actionError!,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onErrorContainer,
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.md),
                 ],
               ],
             ),
@@ -141,7 +250,9 @@ class _ShipmentVerificationBodyState extends State<ShipmentVerificationBody> {
               AppSpacing.lg,
             ),
             child: ElevatedButton(
-              onPressed: _allChecked ? _complete : null,
+              onPressed: (allChecked && !state.submitting)
+                  ? () => _confirmAndDepart(trip)
+                  : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: AppColors.onPrimary,
@@ -150,7 +261,13 @@ class _ShipmentVerificationBodyState extends State<ShipmentVerificationBody> {
                 disabledForegroundColor: theme.colorScheme.onSurfaceVariant,
                 minimumSize: const Size.fromHeight(48),
               ),
-              child: const Text('تم التحقق'),
+              child: state.submitting
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    )
+                  : const Text('تم التحقق'),
             ),
           ),
         ],
@@ -162,13 +279,13 @@ class _ShipmentVerificationBodyState extends State<ShipmentVerificationBody> {
 class _ShipmentCard extends StatelessWidget {
   const _ShipmentCard({
     required this.index,
-    required this.item,
+    required this.shipment,
     required this.checked,
     required this.onTap,
   });
 
   final int index;
-  final ShipmentItem item;
+  final TripShipment shipment;
   final bool checked;
   final VoidCallback onTap;
 
@@ -195,7 +312,7 @@ class _ShipmentCard extends StatelessWidget {
                   borderRadius: AppRadius.borderMd,
                 ),
                 child: Icon(
-                  Icons.sports_esports,
+                  Icons.inventory_2_outlined,
                   size: 30,
                   color: checked
                       ? AppColors.white
@@ -208,13 +325,17 @@ class _ShipmentCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.title,
+                      shipment.trackingNumber,
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxs),
-                    Text(item.subtitle, style: theme.textTheme.bodyMedium),
+                    Text(
+                      'الوزن: ${shipment.weightText}'
+                      '${shipment.status != null ? ' • ${shipment.status!.label}' : ''}',
+                      style: theme.textTheme.bodyMedium,
+                    ),
                   ],
                 ),
               ),
@@ -242,11 +363,7 @@ class _ShipmentCard extends StatelessWidget {
             ],
           ),
         ),
-        Positioned(
-          top: 0,
-          left: 0,
-          child: IndexTab(index: index + 1),
-        ),
+        Positioned(top: 0, left: 0, child: IndexTab(index: index + 1)),
       ],
     );
   }

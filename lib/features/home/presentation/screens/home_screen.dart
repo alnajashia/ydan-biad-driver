@@ -1,30 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../domain/entities/driver_profile.dart';
+import '../../../../core/widgets/app_states.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../../notifications/presentation/screens/notifications_screen.dart';
 import '../../domain/entities/driver_trip.dart';
+import '../cubit/trips_cubit.dart';
 import '../widgets/home_chrome.dart';
 
-/// «الرئيسية» — greeting, availability toggle, week summary and the
-/// next trip card, 1:1 from the approved design.
+/// «الرئيسية» — greeting, availability toggle, week summary and
+/// the next trip card. The greeting comes from the auth session;
+/// the summary and the next trip come from GET /driver/trips.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onOpenTripDetails});
 
-  final VoidCallback onOpenTripDetails;
+  final ValueChanged<int> onOpenTripDetails;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  // Local-only preference: the backend has no availability
+  // endpoint, so this switch never leaves the device.
   bool _available = true;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final profile = DriverProfile.sample;
-    final trip = DriverTrip.next;
+    final user = context.watch<AuthCubit>().currentUser;
 
     return Scaffold(
       appBar: AppBar(
@@ -33,187 +39,256 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           Padding(
             padding: const EdgeInsetsDirectional.only(end: AppSpacing.lg),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerLow,
-                borderRadius: AppRadius.borderMd,
+            child: InkWell(
+              borderRadius: AppRadius.borderMd,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const NotificationsScreen(),
+                ),
               ),
-              child: Icon(
-                Icons.notifications_none,
-                color: theme.colorScheme.onSurface,
-                size: 22,
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  borderRadius: AppRadius.borderMd,
+                ),
+                child: Icon(
+                  Icons.notifications_none,
+                  color: theme.colorScheme.onSurface,
+                  size: 22,
+                ),
               ),
             ),
           ),
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
-          children: [
-            // Greeting row — peach avatar + name/role.
-            Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primaryLight,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.person_outline,
-                    color: AppColors.primary,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'مرحباً ${profile.firstName}',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      profile.roleLabel,
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
-              ],
+        child: RefreshIndicator(
+          onRefresh: () => context.read<TripsCubit>().refresh(),
+          child: ListView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
             ),
-            const SizedBox(height: AppSpacing.xl),
-
-            // Availability card with the functional turquoise switch.
-            HomeCard(
-              child: Row(
+            children: [
+              // Greeting row — peach avatar + name/role.
+              Row(
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 9,
-                              height: 9,
-                              decoration: BoxDecoration(
-                                color: _available
-                                    ? AppColors.secondary
-                                    : AppColors.textHint,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Text(
-                              _available ? 'متاح للعمل' : 'غير متاح للعمل',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          _available
-                              ? 'جاهز لاستقبال الرحلات'
-                              : 'لن تصل إليك رحلات جديدة',
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ],
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primaryLight,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.person_outline,
+                      color: AppColors.primary,
+                      size: 28,
                     ),
                   ),
-                  Switch(
-                    value: _available,
-                    onChanged: (value) =>
-                        setState(() => _available = value),
+                  const SizedBox(width: AppSpacing.md),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'مرحباً ${user?.firstName ?? ''}',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text('سائق وناقل', style: theme.textTheme.bodyMedium),
+                    ],
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: AppSpacing.xxl),
+              const SizedBox(height: AppSpacing.xl),
 
-            const SectionTitle('ملخص الاسبوع'),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.local_shipping_outlined,
-                    label: 'رحلات الاسبوع',
-                    value: '${profile.weekTrips}',
-                  ),
+              // Availability card with the functional turquoise switch.
+              HomeCard(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 9,
+                                height: 9,
+                                decoration: BoxDecoration(
+                                  color: _available
+                                      ? AppColors.secondary
+                                      : AppColors.textHint,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Text(
+                                _available ? 'متاح للعمل' : 'غير متاح للعمل',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            _available
+                                ? 'جاهز لاستقبال الرحلات'
+                                : 'لن تصل إليك رحلات جديدة',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      value: _available,
+                      onChanged: (value) => setState(() => _available = value),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.check,
-                    label: 'مكتملة',
-                    value: '${profile.weekCompleted}',
-                    valueColor: AppColors.secondary,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xxl),
+              ),
+              const SizedBox(height: AppSpacing.xxl),
 
-            const SectionTitle('الرحلة القادمة'),
-            const SizedBox(height: AppSpacing.md),
-            HomeCard(
-              onTap: widget.onOpenTripDetails,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'رحلة ${trip.displayCode}',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+              BlocBuilder<TripsCubit, TripsState>(
+                builder: (context, state) {
+                  return switch (state) {
+                    TripsLoading() => const Padding(
+                      padding: EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+                      child: AppLoading(),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  RouteRow(fromCity: trip.fromCity, toCity: trip.toCity),
-                  const SizedBox(height: AppSpacing.md),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: AppSpacing.md,
+                    TripsError(:final message) => AppErrorView(
+                      message: message,
+                      onRetry: () => context.read<TripsCubit>().load(),
                     ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerLow,
-                      borderRadius: AppRadius.borderMd,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _LabelValue(
-                            label: 'عدد الشحنات:',
-                            value: trip.shipmentsText,
-                          ),
-                        ),
-                        Expanded(
-                          child: _LabelValue(
-                            label: 'الوزن:',
-                            value: trip.weightText,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                    TripsLoaded() => _buildSummary(context, state),
+                  };
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummary(BuildContext context, TripsLoaded state) {
+    final theme = Theme.of(context);
+    final next = state.nextTrip;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionTitle('ملخص الاسبوع'),
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          children: [
+            Expanded(
+              child: _StatCard(
+                icon: Icons.local_shipping_outlined,
+                label: 'رحلات الاسبوع',
+                value: '${state.weekTripsCount}',
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: _StatCard(
+                icon: Icons.check,
+                label: 'مكتملة',
+                value: '${state.weekCompletedCount}',
+                valueColor: AppColors.secondary,
               ),
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.xxl),
+        const SectionTitle('الرحلة القادمة'),
+        const SizedBox(height: AppSpacing.md),
+        if (next == null)
+          const HomeCard(
+            child: AppEmptyView(
+              icon: Icons.route_outlined,
+              message: 'لا توجد رحلة قادمة حالياً',
+            ),
+          )
+        else
+          _NextTripCard(
+            trip: next,
+            fromName: state.branches.nameOf(next.sourceBranchId),
+            toName: state.branches.nameOf(next.destinationBranchId),
+            onTap: () => widget.onOpenTripDetails(next.id),
+          ),
+        const SizedBox(height: AppSpacing.md),
+        if (next != null)
+          Text(
+            next.isInProgress ? 'رحلة جارية الآن' : 'رحلة مجدولة بانتظار البدء',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _NextTripCard extends StatelessWidget {
+  const _NextTripCard({
+    required this.trip,
+    required this.fromName,
+    required this.toName,
+    required this.onTap,
+  });
+
+  final DriverTrip trip;
+  final String fromName;
+  final String toName;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return HomeCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'رحلة ${trip.displayCode}',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          RouteRow(fromCity: fromName, toCity: toName),
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerLow,
+              borderRadius: AppRadius.borderMd,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _LabelValue(
+                    label: 'عدد الشحنات:',
+                    value: trip.shipmentsText,
+                  ),
+                ),
+                Expanded(
+                  child: _LabelValue(label: 'الوزن:', value: trip.weightText),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

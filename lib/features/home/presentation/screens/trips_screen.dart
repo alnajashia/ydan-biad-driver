@@ -1,180 +1,375 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/constants/app_enums.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_states.dart';
 import '../../domain/entities/driver_trip.dart';
+import '../cubit/trips_cubit.dart';
 import '../widgets/home_chrome.dart';
 
-/// «سجل الرحلات» — the active/upcoming trip card over the list of
-/// completed trips, 1:1 from the approved design.
+/// «سجل الرحلات» — the driver's trips from GET /driver/trips,
+/// filterable by status: the active/upcoming trips first, then
+/// the completed history, as in the approved design.
 class TripsScreen extends StatelessWidget {
   const TripsScreen({super.key, required this.onOpenTripDetails});
 
-  final VoidCallback onOpenTripDetails;
+  final ValueChanged<int> onOpenTripDetails;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final active = DriverTrip.active;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('سجل الرحلات'),
         automaticallyImplyLeading: false,
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
+        child: BlocBuilder<TripsCubit, TripsState>(
+          builder: (context, state) {
+            return switch (state) {
+              TripsLoading() => const AppLoading(),
+              TripsError(:final message) => AppErrorView(
+                message: message,
+                onRetry: () => context.read<TripsCubit>().load(),
+              ),
+              TripsLoaded() => _buildContent(context, state),
+            };
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, TripsLoaded state) {
+    final theme = Theme.of(context);
+    final visible = state.visibleTrips;
+    final active = visible
+        .where(
+          (trip) =>
+              trip.status == TripStatus.scheduled ||
+              trip.status == TripStatus.inProgress,
+        )
+        .toList();
+    final completed = visible
+        .where((trip) => trip.status == TripStatus.completed)
+        .toList();
+    final cancelled = visible
+        .where((trip) => trip.status == TripStatus.cancelled)
+        .toList();
+
+    return RefreshIndicator(
+      onRefresh: () => context.read<TripsCubit>().refresh(),
+      child: ListView(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        children: [
+          _FilterChips(
+            selected: state.filter,
+            onSelected: (status) =>
+                context.read<TripsCubit>().setFilter(status),
           ),
-          children: [
-            Text(
-              'الرحلة النشطة / القادمة',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
+          const SizedBox(height: AppSpacing.lg),
+          if (visible.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: AppSpacing.xxl),
+              child: AppEmptyView(
+                icon: Icons.route_outlined,
+                message: 'لا توجد رحلات مطابقة',
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            HomeCard(
-              onTap: onOpenTripDetails,
-              borderColor: AppColors.secondary,
-              borderWidth: 1.5,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'رحلة ${active.displayCode}',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+            )
+          else ...[
+            if (active.isNotEmpty) ...[
+              Text(
+                'الرحلة النشطة / القادمة',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              for (final trip in active) ...[
+                _ActiveTripCard(
+                  trip: trip,
+                  fromName: state.branches.nameOf(trip.sourceBranchId),
+                  toName: state.branches.nameOf(trip.destinationBranchId),
+                  onTap: () => onOpenTripDetails(trip.id),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+            ],
+            if (completed.isNotEmpty) ...[
+              Text(
+                'رحلات سابقة (مكتملة)',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              HomeCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < completed.length; i++) ...[
+                      if (i > 0) const Divider(height: 1),
+                      _CompletedTripRow(
+                        trip: completed[i],
+                        fromName: state.branches.nameOf(
+                          completed[i].sourceBranchId,
                         ),
-                      ),
-                      const Spacer(),
-                      const StatusChip(label: 'تبدأ قريباً'),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  RouteRow(
-                    fromCity: active.fromCity,
-                    toCity: active.toCity,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          children: [
-                            InfoBox(
-                              label: 'الشحنات',
-                              value: active.shipmentsText,
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            InfoBox(
-                              label: 'إجمالي الوزن',
-                              value: active.weightText,
-                            ),
-                          ],
+                        toName: state.branches.nameOf(
+                          completed[i].destinationBranchId,
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: InfoBox(
-                          label: 'السيارة',
-                          value: active.vehicleName ?? '',
-                        ),
+                        onTap: () => onOpenTripDetails(completed[i].id),
                       ),
                     ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-            Text(
-              'رحلات سابقة (مكتملة)',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            HomeCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (var i = 0; i < DriverTrip.completed.length; i++) ...[
-                    if (i > 0) const Divider(height: 1),
-                    _CompletedTripRow(trip: DriverTrip.completed[i]),
                   ],
-                ],
+                ),
               ),
-            ),
+            ],
+            if (cancelled.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.xl),
+              Text(
+                'رحلات ملغاة',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              HomeCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < cancelled.length; i++) ...[
+                      if (i > 0) const Divider(height: 1),
+                      _CompletedTripRow(
+                        trip: cancelled[i],
+                        fromName: state.branches.nameOf(
+                          cancelled[i].sourceBranchId,
+                        ),
+                        toName: state.branches.nameOf(
+                          cancelled[i].destinationBranchId,
+                        ),
+                        onTap: () => onOpenTripDetails(cancelled[i].id),
+                        chipLabel: 'ملغاة',
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterChips extends StatelessWidget {
+  const _FilterChips({required this.selected, required this.onSelected});
+
+  final TripStatus? selected;
+  final ValueChanged<TripStatus?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          _chip(null, 'الكل'),
+          _chip(TripStatus.scheduled, TripStatus.scheduled.label),
+          _chip(TripStatus.inProgress, TripStatus.inProgress.label),
+          _chip(TripStatus.completed, TripStatus.completed.label),
+          _chip(TripStatus.cancelled, TripStatus.cancelled.label),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(TripStatus? status, String label) {
+    final isSelected = selected == status;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: isSelected,
+        onSelected: (_) => onSelected(status),
+        selectedColor: AppColors.primaryLight,
+        labelStyle: TextStyle(
+          color: isSelected ? AppColors.primary : null,
+          fontWeight: isSelected ? FontWeight.w700 : null,
         ),
       ),
     );
   }
 }
 
-class _CompletedTripRow extends StatelessWidget {
-  const _CompletedTripRow({required this.trip});
+class _ActiveTripCard extends StatelessWidget {
+  const _ActiveTripCard({
+    required this.trip,
+    required this.fromName,
+    required this.toName,
+    required this.onTap,
+  });
 
   final DriverTrip trip;
+  final String fromName;
+  final String toName;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
+    return HomeCard(
+      onTap: onTap,
+      borderColor: AppColors.secondary,
+      borderWidth: 1.5,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'رحلة ${trip.displayCode}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              StatusChip(
+                label: trip.isInProgress ? 'في الطريق' : 'تبدأ قريباً',
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          RouteRow(fromCity: fromName, toCity: toName),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
                   children: [
-                    Text(
-                      trip.fromCity,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    const Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Icon(
-                        Icons.arrow_back,
-                        color: AppColors.primary,
-                        size: 15,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(
-                      trip.toCity,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    InfoBox(label: 'الشحنات', value: trip.shipmentsText),
+                    const SizedBox(height: AppSpacing.sm),
+                    InfoBox(label: 'إجمالي الوزن', value: trip.weightText),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  'رحلة ${trip.displayCode} • ${trip.dateLabel ?? ''}',
-                  style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: InfoBox(
+                  label: 'الحالة',
+                  value: trip.status.label,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const StatusChip(label: 'مكتملة', icon: Icons.check),
         ],
       ),
     );
+  }
+}
+
+class _CompletedTripRow extends StatelessWidget {
+  const _CompletedTripRow({
+    required this.trip,
+    required this.fromName,
+    required this.toName,
+    required this.onTap,
+    this.chipLabel = 'مكتملة',
+  });
+
+  final DriverTrip trip;
+  final String fromName;
+  final String toName;
+  final VoidCallback onTap;
+  final String chipLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          fromName,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      const Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Icon(
+                          Icons.arrow_back,
+                          color: AppColors.primary,
+                          size: 15,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Flexible(
+                        child: Text(
+                          toName,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    'رحلة ${trip.displayCode} • ${_dateLabel(trip)}',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            ),
+            StatusChip(
+              label: chipLabel,
+              icon: chipLabel == 'مكتملة' ? Icons.check : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _dateLabel(DriverTrip trip) {
+    final date = trip.arrivedAt ?? trip.createdAt;
+    if (date == null) return '';
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(date.year, date.month, date.day);
+    if (day == today) return 'اليوم';
+    if (day == today.subtract(const Duration(days: 1))) return 'أمس';
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(date.day)}/${two(date.month)}/${date.year}';
   }
 }
