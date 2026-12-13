@@ -73,23 +73,15 @@ enum TripStatus {
 /// Mirror of the backend's `ShipmentStatus` enum
 /// (app/Features/Customers/Domain/Enums) with Arabic display labels.
 enum ShipmentStatus {
-  pending('pending', 'قيد الانتظار'),
-  withPickupCourier(
-    'with_pickup_courier',
-    'عند الموصل (مدينة المرسل)',
-  ),
-  inTransit('in_transit', 'قيد النقل'),
-  atBranch('at_branch', 'في الفرع'),
-  inWarehouse('in_warehouse', 'في المستودع'),
-  outForDelivery('out_for_delivery', 'خرجت للتوصيل'),
-  arrivedAtDestinationBranch(
-    'arrived_at_destination_branch',
-    'وصلت إلى فرع الوجهة',
-  ),
-  awaitingDelivery('awaiting_delivery', 'بانتظار التسليم'),
+  awaitingPickup('awaiting_pickup', 'بانتظار مندوب استلام الشحنة'),
+  toSourceBranch('to_source_branch', 'في طريقها إلى فرع الإرسال'),
+  atSourceBranch('at_source_branch', 'في فرع الإرسال'),
+  inTransit('in_transit', 'في الطريق إلى فرع الوجهة'),
+  atDestinationBranch('at_destination_branch', 'في فرع الوجهة'),
+  outForDelivery('out_for_delivery', 'في طريقها إلى المستلم'),
   delivered('delivered', 'تم التسليم'),
-  rejected('rejected', 'مرفوضة'),
-  cancelled('cancelled', 'ملغاة');
+  cancelled('cancelled', 'ملغاة'),
+  onHold('on_hold', 'معلقة');
 
   const ShipmentStatus(this.value, this.label);
   final String value;

@@ -450,7 +450,7 @@ class _ArriveCodeDialogState extends State<_ArriveCodeDialog> {
           Text(
             'وصلت إلى فرع الوجهة؟ أدخل رمز الرحلة الذي حصلت '
             'عليه عند بدء الرحلة ${widget.trip.tripNumber} — سيحوّل '
-            'إنهاء الرحلة شحناتها إلى «وصلت إلى فرع الوجهة».',
+            'إنهاء الرحلة شحناتها إلى «في فرع الوجهة».',
           ),
           const SizedBox(height: AppSpacing.lg),
           TextField(

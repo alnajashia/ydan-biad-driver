@@ -93,7 +93,7 @@ class _VerificationContentState extends State<_VerificationContent> {
         title: const Text('بدء الرحلة'),
         content: Text(
           'تم التحقق من جميع الشحنات (${trip.shipmentsCount}). '
-          'بدء الرحلة الآن؟ ستتحول الشحنات إلى «قيد النقل».',
+          'بدء الرحلة الآن؟ ستتحول الشحنات إلى «في الطريق إلى فرع الوجهة».',
         ),
         actions: [
           TextButton(
