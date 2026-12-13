@@ -165,16 +165,21 @@ void main() {
     });
   });
 
-  group('ShipmentStatus (Phase 8)', () {
-    test('with_pickup_courier maps to عند الموصل (مدينة المرسل)', () {
+  group('ShipmentStatus (Ahmed’s status list)', () {
+    test('to_source_branch maps to في طريقها إلى فرع الإرسال', () {
       expect(
-        ShipmentStatus.fromValue('with_pickup_courier'),
-        ShipmentStatus.withPickupCourier,
+        ShipmentStatus.fromValue('to_source_branch'),
+        ShipmentStatus.toSourceBranch,
       );
       expect(
-        ShipmentStatus.withPickupCourier.label,
-        'عند الموصل (مدينة المرسل)',
+        ShipmentStatus.toSourceBranch.label,
+        'في طريقها إلى فرع الإرسال',
       );
+    });
+
+    test('exception statuses carry Ahmed’s labels', () {
+      expect(ShipmentStatus.cancelled.label, 'ملغاة');
+      expect(ShipmentStatus.onHold.label, 'معلقة');
     });
   });
 
