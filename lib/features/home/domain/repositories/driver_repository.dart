@@ -21,7 +21,7 @@ abstract interface class DriverRepository {
   Future<Result<DepartResult>> depart(int id);
 
   /// POST /trips/{id}/arrive {code} — completes an in-progress
-  /// trip; its shipments move to `arrived_at_destination_branch`.
+  /// trip; its shipments move to `at_destination_branch`.
   /// [code] is the same trip OTP returned by [depart].
   Future<Result<DriverTrip>> arrive(int id, {required String code});
 

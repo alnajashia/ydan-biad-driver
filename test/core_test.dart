@@ -104,8 +104,32 @@ void main() {
       expect(TripStatus.inProgress.value, 'in_progress');
       expect(TripStatus.fromValue('scheduled'), TripStatus.scheduled);
       expect(
-        ShipmentStatus.arrivedAtDestinationBranch.value,
-        'arrived_at_destination_branch',
+        ShipmentStatus.values.map((s) => s.value).toList(),
+        [
+          'awaiting_pickup',
+          'to_source_branch',
+          'at_source_branch',
+          'in_transit',
+          'at_destination_branch',
+          'out_for_delivery',
+          'delivered',
+          'cancelled',
+          'on_hold',
+        ],
+      );
+      expect(
+        ShipmentStatus.values.map((s) => s.label).toList(),
+        [
+          'بانتظار مندوب استلام الشحنة',
+          'في طريقها إلى فرع الإرسال',
+          'في فرع الإرسال',
+          'في الطريق إلى فرع الوجهة',
+          'في فرع الوجهة',
+          'في طريقها إلى المستلم',
+          'تم التسليم',
+          'ملغاة',
+          'معلقة',
+        ],
       );
       expect(VehicleType.motorcycle.value, 'motorcycle');
       expect(VehicleStatus.fromValue('maintenance'),

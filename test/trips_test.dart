@@ -174,6 +174,10 @@ void main() {
       expect(find.text('3 شحنة'), findsWidgets);
       expect(find.text('YB-12501'), findsOneWidget);
 
+      await tester.scrollUntilVisible(
+        find.widgetWithText(ElevatedButton, 'بدء'),
+        200,
+      );
       await tester.tap(find.widgetWithText(ElevatedButton, 'بدء'));
       await tester.pumpAndSettle();
 

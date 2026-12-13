@@ -64,7 +64,11 @@ Map<String, dynamic> tripJson({
           {
             'id': id * 100 + i,
             'tracking_number': 'YB-${12500 + i}',
-            'status': status == 'scheduled' ? 'at_branch' : 'in_transit',
+            'status': switch (status) {
+              'scheduled' => 'at_source_branch',
+              'completed' => 'at_destination_branch',
+              _ => 'in_transit',
+            },
             'total_weight': 2.0,
           },
       ],
