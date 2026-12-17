@@ -108,7 +108,11 @@ void main() {
     expect(find.text('0 مركبات'), findsOneWidget);
     expect(find.text('2 رحلة'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('تسجيل الخروج'));
+    // The security section (change password) sits above logout,
+    // so both are below the fold now — scroll them into view.
+    await tester.scrollUntilVisible(find.text('تغيير كلمة المرور'), 200);
+    expect(find.text('تغيير كلمة المرور'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('تسجيل الخروج'), 200);
     await tester.tap(find.text('تسجيل الخروج'));
     await tester.pumpAndSettle();
     // Confirmation dialog first.

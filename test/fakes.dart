@@ -77,8 +77,7 @@ Map<String, dynamic> tripJson({
   };
 }
 
-DriverTrip tripFromJson(Map<String, dynamic> json) =>
-    DriverTrip.fromJson(json);
+DriverTrip tripFromJson(Map<String, dynamic> json) => DriverTrip.fromJson(json);
 
 /// Auth fake: [sessionUser] is what a restored session yields;
 /// [loginUser] / [loginFailure] steer the login call.
@@ -100,6 +99,33 @@ class FakeAuthRepository implements AuthRepository {
     }
     sessionUser = user;
     return Success(user);
+  }
+
+  final List<String> passwordCalls = [];
+
+  @override
+  Future<Result<String?>> forgotPassword({required String phone}) async {
+    passwordCalls.add('forgot:$phone');
+    return const Success(null);
+  }
+
+  @override
+  Future<Result<String?>> resetPassword({
+    required String phone,
+    required String code,
+    required String password,
+  }) async {
+    passwordCalls.add('reset:$phone:$code');
+    return const Success(null);
+  }
+
+  @override
+  Future<Result<String?>> changePassword({
+    required String currentPassword,
+    required String password,
+  }) async {
+    passwordCalls.add('change');
+    return const Success(null);
   }
 
   @override
@@ -126,9 +152,7 @@ final Map<String, String> _mockSecureStorage = {};
 void _installMockSecureStorage() {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(
-        const MethodChannel(
-          'plugins.it_nomads.com/flutter_secure_storage',
-        ),
+        const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
         (MethodCall call) async {
           final args = (call.arguments as Map?)?.cast<String, Object?>();
           final key = args?['key'] as String?;
@@ -257,9 +281,7 @@ class FakeNotificationsRepository implements NotificationsRepository {
   @override
   Future<Result<void>> markRead(int id) async {
     markedRead.add(id);
-    items = [
-      for (final n in items) n.id == id ? n.copyWith(isRead: true) : n,
-    ];
+    items = [for (final n in items) n.id == id ? n.copyWith(isRead: true) : n];
     return const Success(null);
   }
 
@@ -273,7 +295,13 @@ class FakeNotificationsRepository implements NotificationsRepository {
 
 /// Registers the fakes in GetIt, then the features' own
 /// registrations (which skip the repositories the fakes occupy).
-Future<({FakeAuthRepository auth, FakeDriverRepository driver, FakeNotificationsRepository notifications})>
+Future<
+  ({
+    FakeAuthRepository auth,
+    FakeDriverRepository driver,
+    FakeNotificationsRepository notifications,
+  })
+>
 registerTestDependencies() async {
   SharedPreferences.setMockInitialValues({});
   // flutter_secure_storage has no platform side in tests; the

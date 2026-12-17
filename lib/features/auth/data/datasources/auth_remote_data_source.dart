@@ -29,6 +29,69 @@ class AuthRemoteDataSource {
     return AuthSession.fromJson(_asMap(response));
   }
 
+  /// POST /auth/forgot-password {phone} → `{message}`. Public:
+  /// the backend stores a reset code and texts it by SMS.
+  Future<String?> forgotPassword({required String phone}) async {
+    final response = await _client.post(
+      ApiEndpoints.forgotPassword,
+      public: true,
+      data: {
+        UserKeys.phone: AppValidators.normalizeYemeniPhone(phone) ?? phone,
+      },
+    );
+    return _messageOf(response);
+  }
+
+  /// POST /auth/reset-password {phone, code, password,
+  /// password_confirmation} → `{message}`. Public; a wrong or
+  /// expired code surfaces as a validation failure with the
+  /// backend's field errors.
+  Future<String?> resetPassword({
+    required String phone,
+    required String code,
+    required String password,
+  }) async {
+    final response = await _client.post(
+      ApiEndpoints.resetPassword,
+      public: true,
+      data: {
+        UserKeys.phone: AppValidators.normalizeYemeniPhone(phone) ?? phone,
+        UserKeys.code: code.trim(),
+        UserKeys.password: password,
+        UserKeys.passwordConfirmation: password,
+      },
+    );
+    return _messageOf(response);
+  }
+
+  /// POST /auth/change-password {current_password, password,
+  /// password_confirmation} → `{message}`. Authenticated; a wrong
+  /// current password surfaces as a field error on
+  /// `current_password`.
+  Future<String?> changePassword({
+    required String currentPassword,
+    required String password,
+  }) async {
+    final response = await _client.post(
+      ApiEndpoints.changePassword,
+      data: {
+        UserKeys.currentPassword: currentPassword,
+        UserKeys.password: password,
+        UserKeys.passwordConfirmation: password,
+      },
+    );
+    return _messageOf(response);
+  }
+
+  /// The backend's display message, when the response carries one.
+  String? _messageOf(Object? response) {
+    if (response is Map) {
+      final message = response[AuthKeys.message];
+      if (message is String && message.trim().isNotEmpty) return message;
+    }
+    return null;
+  }
+
   /// POST /logout — revokes the current token server-side.
   Future<void> logout() async {
     await _client.post(ApiEndpoints.logout);

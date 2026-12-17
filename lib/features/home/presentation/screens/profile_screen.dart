@@ -6,6 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../../auth/presentation/screens/change_password_screen.dart';
 import '../../../theme/presentation/cubit/theme_cubit.dart';
 import '../cubit/trips_cubit.dart';
 import '../cubit/vehicles_cubit.dart';
@@ -101,7 +102,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Text('سائق وناقل معتمد', style: theme.textTheme.bodyMedium),
                   const SizedBox(height: AppSpacing.md),
                   StatusChip(
-                    label: user?.isActive == true ? 'حساب نشط' : 'حساب غير مفعّل',
+                    label: user?.isActive == true
+                        ? 'حساب نشط'
+                        : 'حساب غير مفعّل',
                   ),
                 ],
               ),
@@ -177,9 +180,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         label: 'الوضع الليلي (Dark Mode)',
                         trailing: Switch(
                           value: mode == ThemeMode.dark,
-                          onChanged: (value) => context
-                              .read<ThemeCubit>()
-                              .setMode(
+                          onChanged: (value) =>
+                              context.read<ThemeCubit>().setMode(
                                 value ? ThemeMode.dark : ThemeMode.light,
                               ),
                         ),
@@ -187,6 +189,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     },
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+
+            // Personal data above is read-only (the administration
+            // manages it); the password is the one thing the driver
+            // may change himself.
+            Text(
+              'الأمان',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            HomeCard(
+              padding: EdgeInsets.zero,
+              child: _ProfileRow(
+                label: 'تغيير كلمة المرور',
+                showChevron: true,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const ChangePasswordScreen(),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.xxl),
@@ -239,18 +266,19 @@ class _ProfileRow extends StatelessWidget {
           ),
           if (trailing != null)
             trailing!
-          else if (value != null)
+          else if (value != null || showChevron)
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  value!,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                if (value != null)
+                  Text(
+                    value!,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
                 if (showChevron) ...[
-                  const SizedBox(width: AppSpacing.xs),
+                  if (value != null) const SizedBox(width: AppSpacing.xs),
                   Icon(
                     Icons.chevron_left,
                     size: 18,

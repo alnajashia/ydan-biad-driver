@@ -17,6 +17,8 @@ abstract final class UserKeys {
   static const String phone = 'phone';
   static const String password = 'password';
   static const String passwordConfirmation = 'password_confirmation';
+  static const String currentPassword = 'current_password';
+  static const String code = 'code';
   static const String gender = 'gender';
   static const String status = 'status';
   static const String role = 'role';

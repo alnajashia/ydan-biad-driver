@@ -7,6 +7,13 @@ abstract final class ApiEndpoints {
   static const String login = '/login';
   static const String refresh = '/auth/refresh';
 
+  // Password recovery / change (Ahmed, 2026-12-17). Forgot + reset
+  // are public (phone is the identity; the reset code arrives by
+  // SMS); change-password needs the signed-in session.
+  static const String forgotPassword = '/auth/forgot-password';
+  static const String resetPassword = '/auth/reset-password';
+  static const String changePassword = '/auth/change-password';
+
   // Authenticated (Sanctum)
   static const String logout = '/logout';
   static const String logoutAll = '/logout-all';
