@@ -185,7 +185,7 @@ class DepartResult extends Equatable {
     final otp = json['otp_code']?.toString() ?? '';
     if (tripJson is! Map || otp.isEmpty) {
       throw ServerException(
-        const ErrorModel(statusCode: 0, message: 'Malformed server response'),
+        const ErrorModel(statusCode: 0, message: 'حدث خطأ، حاول مجدداً.'),
       );
     }
     return DepartResult(

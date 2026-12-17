@@ -18,7 +18,7 @@ AppException mapDioError(DioException e) {
       return const NoInternetException();
     case DioExceptionType.badCertificate:
       return ServerException(
-        ErrorModel(statusCode: 0, message: 'Bad certificate'),
+        ErrorModel(statusCode: 0, message: 'حدث خطأ، حاول مجدداً.'),
       );
     case DioExceptionType.badResponse:
     case DioExceptionType.unknown:

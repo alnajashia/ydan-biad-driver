@@ -84,7 +84,7 @@ class DriverRemoteDataSource {
     final trip = map['trip'];
     if (trip is Map) return Map<String, dynamic>.from(trip);
     throw ServerException(
-      const ErrorModel(statusCode: 0, message: 'Malformed server response'),
+      const ErrorModel(statusCode: 0, message: 'حدث خطأ، حاول مجدداً.'),
     );
   }
 
@@ -92,7 +92,7 @@ class DriverRemoteDataSource {
     if (response is Map<String, dynamic>) return response;
     if (response is Map) return Map<String, dynamic>.from(response);
     throw ServerException(
-      const ErrorModel(statusCode: 0, message: 'Malformed server response'),
+      const ErrorModel(statusCode: 0, message: 'حدث خطأ، حاول مجدداً.'),
     );
   }
 }
