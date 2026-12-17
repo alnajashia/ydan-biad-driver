@@ -43,15 +43,21 @@ class _NotificationsViewState extends State<_NotificationsView> {
       appBar: AppBar(
         title: const Text('الإشعارات'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'تحديث',
+            onPressed: () => context.read<NotificationsCubit>().refresh(),
+          ),
           BlocBuilder<NotificationsCubit, NotificationsState>(
             builder: (context, state) {
               final hasUnread =
                   state is NotificationsLoaded && state.unreadCount > 0;
-              return TextButton(
+              return TextButton.icon(
                 onPressed: hasUnread
                     ? () => context.read<NotificationsCubit>().markAllRead()
                     : null,
-                child: const Text('تحديد الكل كمقروء'),
+                icon: const Icon(Icons.done_all),
+                label: const Text('تحديد الكل كمقروء'),
               );
             },
           ),
@@ -239,6 +245,15 @@ class _NotificationCard extends StatelessWidget {
               ],
             ),
           ),
+          if (!n.isRead)
+            IconButton(
+              icon: const Icon(Icons.check),
+              tooltip: 'تعليم كمقروء',
+              color: AppColors.primary,
+              visualDensity: VisualDensity.compact,
+              onPressed: () =>
+                  context.read<NotificationsCubit>().markRead(n.id),
+            ),
         ],
       ),
     );
