@@ -107,6 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         validator: (_) =>
                             _phoneError ?? unauthenticated.errorFor('phone'),
                         onChanged: (_) {
+                          context.read<AuthCubit>().clearLoginError();
                           if (_phoneError != null) {
                             setState(() => _phoneError = null);
                           }
@@ -125,6 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             _passwordError ??
                             unauthenticated.errorFor('password'),
                         onChanged: (_) {
+                          context.read<AuthCubit>().clearLoginError();
                           if (_passwordError != null) {
                             setState(() => _passwordError = null);
                           }

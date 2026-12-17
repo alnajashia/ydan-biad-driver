@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/config/app_config.dart';
 import 'core/di/injection.dart';
+import 'core/network/session_guard.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_states.dart';
 import 'features/auth/auth.dart';
@@ -21,12 +22,25 @@ import 'features/theme/presentation/cubit/theme_cubit.dart';
 class YdanBiadApp extends StatelessWidget {
   const YdanBiadApp({super.key});
 
+  /// Lets the session guard pop pushed routes back to the root
+  /// gate when the account is suspended mid-session.
+  static final navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => sl<ThemeCubit>()..load()),
-        BlocProvider(create: (_) => sl<AuthCubit>()..appStarted()),
+        BlocProvider(
+          create: (_) {
+            final cubit = sl<AuthCubit>()..appStarted();
+            SessionGuard.onAccountSuspended = () async {
+              navigatorKey.currentState?.popUntil((route) => route.isFirst);
+              await cubit.accountSuspended();
+            };
+            return cubit;
+          },
+        ),
       ],
       child: BlocBuilder<ThemeCubit, ThemeMode>(
         builder: (context, themeMode) {
@@ -36,6 +50,7 @@ class YdanBiadApp extends StatelessWidget {
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
             themeMode: themeMode,
+            navigatorKey: navigatorKey,
             locale: const Locale('ar'),
             supportedLocales: const [Locale('ar'), Locale('en')],
             localizationsDelegates: const [
