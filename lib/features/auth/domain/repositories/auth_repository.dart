@@ -20,8 +20,8 @@ abstract interface class AuthRepository {
   /// Returns the backend's display message when it sends one.
   Future<Result<String?>> forgotPassword({required String phone});
 
-  /// POST /auth/reset-password {phone, code, password,
-  /// password_confirmation} — public. Sets a new password using
+  /// POST /auth/reset-password {phone, code, new_password,
+  /// new_password_confirmation} — public. Sets a new password using
   /// the SMS code from [forgotPassword]; no session is created,
   /// the user signs in with the new password afterwards.
   Future<Result<String?>> resetPassword({
@@ -30,8 +30,8 @@ abstract interface class AuthRepository {
     required String password,
   });
 
-  /// POST /auth/change-password {current_password, password,
-  /// password_confirmation} — authenticated. The signed-in user
+  /// POST /me/password {current_password, new_password,
+  /// new_password_confirmation} — authenticated. The signed-in user
   /// changes their own password; personal data itself is managed
   /// by the administration and is not editable in this app.
   Future<Result<String?>> changePassword({
