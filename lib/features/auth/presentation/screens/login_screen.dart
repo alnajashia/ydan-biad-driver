@@ -23,7 +23,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _phone = TextEditingController();
   final _password = TextEditingController();
-  bool _showPassword = false;
   String? _phoneError;
   String? _passwordError;
 
@@ -118,7 +117,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         label: 'كلمة المرور',
                         controller: _password,
                         hint: '••••••••',
-                        obscureText: !_showPassword,
+                        // Eye toggle comes from AppTextField itself.
+                        obscureText: true,
                         textInputAction: TextInputAction.done,
                         prefixIcon: Icons.lock_outline,
                         validator: (_) =>
@@ -129,15 +129,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             setState(() => _passwordError = null);
                           }
                         },
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _showPassword
-                                ? Icons.visibility
-                                : Icons.visibility_off,
-                          ),
-                          onPressed: () =>
-                              setState(() => _showPassword = !_showPassword),
-                        ),
                       ),
                       if (unauthenticated.error != null) ...[
                         const SizedBox(height: AppSpacing.lg),
