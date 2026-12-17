@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 
 import '../../constants/api_endpoints.dart';
+import '../../errors/error_messages.dart';
 import '../../storage/token_storage.dart';
 import '../auth_session.dart';
+import '../session_guard.dart';
 
 /// On a 401, exchanges the stored refresh token for a new pair via
 /// `POST /auth/refresh` (the backend ROTATES refresh tokens: the old
@@ -32,6 +34,20 @@ class TokenRefreshInterceptor extends Interceptor {
   ) async {
     final request = err.requestOptions;
     final isAuthCall = _authPaths.contains(request.path);
+    // A suspended / not-active account mid-session signs out
+    // immediately — no refresh attempt can revive it. Public /
+    // auth calls (login) keep their own error handling.
+    if (!isAuthCall &&
+        request.extra['public'] != true &&
+        SessionGuard.isAccountSuspendedResponse(
+          statusCode: err.response?.statusCode,
+          data: err.response?.data,
+        )) {
+      await _tokens.clear();
+      await SessionGuard.notifyAccountSuspended();
+      handler.next(err);
+      return;
+    }
     final alreadyRetried = request.extra['retried'] == true;
     if (err.response?.statusCode != 401 || isAuthCall || alreadyRetried) {
       handler.next(err);
@@ -51,6 +67,13 @@ class TokenRefreshInterceptor extends Interceptor {
       final response = await _refreshDio.fetch<Object?>(request);
       handler.resolve(response);
     } on DioException catch (retryError) {
+      if (SessionGuard.isAccountSuspendedResponse(
+        statusCode: retryError.response?.statusCode,
+        data: retryError.response?.data,
+      )) {
+        await _tokens.clear();
+        await SessionGuard.notifyAccountSuspended();
+      }
       handler.next(retryError);
     }
   }
@@ -66,6 +89,12 @@ class TokenRefreshInterceptor extends Interceptor {
       final response = await _refreshDio.post<Object?>(
         ApiEndpoints.refresh,
         data: {'refresh_token': refreshToken},
+        options: Options(
+          headers: {
+            'Accept': 'application/json',
+            'Accept-Language': ErrorMessageLocale.isEnglish ? 'en' : 'ar',
+          },
+        ),
       );
       final data = response.data;
       if (data is! Map) return null;
@@ -76,7 +105,14 @@ class TokenRefreshInterceptor extends Interceptor {
         refreshToken: session.refreshToken,
       );
       return session;
-    } on DioException {
+    } on DioException catch (e) {
+      if (SessionGuard.isAccountSuspendedResponse(
+        statusCode: e.response?.statusCode,
+        data: e.response?.data,
+      )) {
+        await _tokens.clear();
+        await SessionGuard.notifyAccountSuspended();
+      }
       return null;
     }
   }

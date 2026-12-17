@@ -1,7 +1,8 @@
 import 'package:equatable/equatable.dart';
 
 /// User-facing error type returned by repositories via `Result`.
-/// [message] is always a safe Arabic, display-ready string.
+/// [message] is always a safe, display-ready string in the
+/// current UI language (Arabic by default).
 class Failure extends Equatable {
   const Failure(this.message, {this.fieldErrors = const {}});
 
