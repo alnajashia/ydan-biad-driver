@@ -171,15 +171,15 @@ void main() {
         expect(client.posts[1].data, {
           'phone': '777555444',
           'code': '123456',
-          'password': 'new-secret-1',
-          'password_confirmation': 'new-secret-1',
+          'new_password': 'new-secret-1',
+          'new_password_confirmation': 'new-secret-1',
         });
-        expect(client.posts[2].path, '/auth/change-password');
+        expect(client.posts[2].path, '/me/password');
         expect(client.posts[2].public, isFalse);
         expect(client.posts[2].data, {
           'current_password': 'old-secret-1',
-          'password': 'new-secret-1',
-          'password_confirmation': 'new-secret-1',
+          'new_password': 'new-secret-1',
+          'new_password_confirmation': 'new-secret-1',
         });
       },
     );

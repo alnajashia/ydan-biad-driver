@@ -18,6 +18,11 @@ abstract final class UserKeys {
   static const String password = 'password';
   static const String passwordConfirmation = 'password_confirmation';
   static const String currentPassword = 'current_password';
+  // Reset (POST /auth/reset-password) and change (POST
+  // /me/password) take the new password under these keys, NOT
+  // password/password_confirmation (those are login/register).
+  static const String newPassword = 'new_password';
+  static const String newPasswordConfirmation = 'new_password_confirmation';
   static const String code = 'code';
   static const String gender = 'gender';
   static const String status = 'status';

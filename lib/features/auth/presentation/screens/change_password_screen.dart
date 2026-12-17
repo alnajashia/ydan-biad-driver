@@ -13,7 +13,7 @@ import '../widgets/password_form_widgets.dart';
 /// managed by the administration and stays read-only in the
 /// profile; this screen only sends the current password plus the
 /// new one (with confirmation and eye toggles) to
-/// POST /auth/change-password.
+/// POST /me/password.
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key, this.repository});
 
@@ -33,8 +33,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   bool _submitting = false;
   String? _generalError;
 
-  /// Field errors by backend key (current_password / password /
-  /// password_confirmation), from local validation or the server.
+  /// Field errors by backend key (current_password / new_password /
+  /// new_password_confirmation), from local validation or the server.
   final Map<String, String> _fieldErrors = {};
 
   AuthRepository get _repository => widget.repository ?? sl<AuthRepository>();
@@ -60,16 +60,17 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       errors['current_password'] = 'أدخل كلمة المرور الحالية';
     }
     if (_newPassword.text.isEmpty) {
-      errors['password'] = 'أدخل كلمة المرور الجديدة';
+      errors['new_password'] = 'أدخل كلمة المرور الجديدة';
     } else if (_newPassword.text.length < 8) {
-      errors['password'] = 'كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل';
+      errors['new_password'] =
+          'كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل';
     } else if (_newPassword.text == _currentPassword.text) {
-      errors['password'] = 'كلمة المرور الجديدة يجب أن تختلف عن الحالية';
+      errors['new_password'] = 'كلمة المرور الجديدة يجب أن تختلف عن الحالية';
     }
     if (_confirmPassword.text.isEmpty) {
-      errors['password_confirmation'] = 'أكّد كلمة المرور الجديدة';
+      errors['new_password_confirmation'] = 'أكّد كلمة المرور الجديدة';
     } else if (_confirmPassword.text != _newPassword.text) {
-      errors['password_confirmation'] = 'كلمتا المرور غير متطابقتين';
+      errors['new_password_confirmation'] = 'كلمتا المرور غير متطابقتين';
     }
     if (errors.isNotEmpty) {
       setState(() {
@@ -158,8 +159,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   textInputAction: TextInputAction.next,
                   prefixIcon: Icons.lock_reset_outlined,
                   enabled: !_submitting,
-                  validator: (_) => _fieldErrors['password'],
-                  onChanged: (_) => _clearFieldError('password'),
+                  validator: (_) => _fieldErrors['new_password'],
+                  onChanged: (_) => _clearFieldError('new_password'),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 AppTextField(
@@ -170,8 +171,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   textInputAction: TextInputAction.done,
                   prefixIcon: Icons.lock_outline,
                   enabled: !_submitting,
-                  validator: (_) => _fieldErrors['password_confirmation'],
-                  onChanged: (_) => _clearFieldError('password_confirmation'),
+                  validator: (_) => _fieldErrors['new_password_confirmation'],
+                  onChanged: (_) =>
+                      _clearFieldError('new_password_confirmation'),
                 ),
                 if (_generalError != null) ...[
                   const SizedBox(height: AppSpacing.lg),

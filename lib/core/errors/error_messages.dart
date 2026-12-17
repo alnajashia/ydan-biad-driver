@@ -143,7 +143,11 @@ abstract final class ErrorMessages {
                 'تحقق من رقم الهاتف المدخل',
                 'Check the phone number you entered',
               ),
-      'password' || 'password_confirmation' =>
+      'password' ||
+      'password_confirmation' ||
+      'new_password' ||
+      'new_password_confirmation' ||
+      'current_password' =>
         required
             ? ErrorMessageLocale.pick(
                 'كلمة المرور مطلوبة',
