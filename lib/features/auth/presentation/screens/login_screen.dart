@@ -8,6 +8,7 @@ import '../../../../core/utils/app_validators.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../cubit/auth_cubit.dart';
+import 'forgot_password_screen.dart';
 
 /// The driver login screen: phone + password against POST /login.
 /// Driver accounts are created by the administration — there is no
@@ -107,7 +108,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         validator: (_) =>
                             _phoneError ?? unauthenticated.errorFor('phone'),
                         onChanged: (_) {
-                          context.read<AuthCubit>().clearLoginError();
                           if (_phoneError != null) {
                             setState(() => _phoneError = null);
                           }
@@ -126,11 +126,25 @@ class _LoginScreenState extends State<LoginScreen> {
                             _passwordError ??
                             unauthenticated.errorFor('password'),
                         onChanged: (_) {
-                          context.read<AuthCubit>().clearLoginError();
                           if (_passwordError != null) {
                             setState(() => _passwordError = null);
                           }
                         },
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton(
+                          onPressed: unauthenticated.submitting
+                              ? null
+                              : () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ForgotPasswordScreen(
+                                      initialPhone: _phone.text.trim(),
+                                    ),
+                                  ),
+                                ),
+                          child: const Text('نسيت كلمة المرور؟'),
+                        ),
                       ),
                       if (unauthenticated.error != null) ...[
                         const SizedBox(height: AppSpacing.lg),
