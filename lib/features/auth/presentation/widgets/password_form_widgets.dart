@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_lottie.dart';
 
 /// Shared pieces of the password screens (forgot / change):
 /// the inline error + info banners and the success dialog, so both
@@ -56,7 +57,11 @@ Future<void> showPasswordSuccessAndPop(
     context: context,
     barrierDismissible: false,
     builder: (dialogContext) => AlertDialog(
-      icon: const Icon(Icons.check_circle_outline, size: 40),
+      icon: const AppLottie(
+        asset: AppLottieAssets.successConfirmation,
+        size: 96,
+        repeat: false,
+      ),
       title: Text(title, textAlign: TextAlign.center),
       content: Text(message, textAlign: TextAlign.center),
       actionsAlignment: MainAxisAlignment.center,

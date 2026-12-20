@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_lottie.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../widgets/home_chrome.dart';
 
@@ -41,18 +42,10 @@ class TripSuccessScreen extends StatelessWidget {
           child: Column(
             children: [
               const Spacer(),
-              Container(
-                width: 96,
-                height: 96,
-                decoration: const BoxDecoration(
-                  color: AppColors.secondary,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check,
-                  color: AppColors.white,
-                  size: 52,
-                ),
+              const AppLottie(
+                asset: AppLottieAssets.successConfirmation,
+                size: 170,
+                repeat: false,
               ),
               const SizedBox(height: AppSpacing.xl),
               Text(

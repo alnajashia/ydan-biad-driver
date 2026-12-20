@@ -8,6 +8,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/app_validators.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_lottie.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../widgets/password_form_widgets.dart';
@@ -189,13 +190,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'أدخل رقم هاتفك وسنرسل لك رمز تحقق عبر رسالة نصية لتعيين كلمة مرور جديدة.',
-                  style: context.textTheme.bodyMedium?.copyWith(
-                    color: context.colors.onSurfaceVariant,
+                // Step 1 explains itself in words; step 2 (the SMS
+                // code) carries the phone-verification animation
+                // instead, so the form keeps its height.
+                if (!_codeSent) ...[
+                  Text(
+                    'أدخل رقم هاتفك وسنرسل لك رمز تحقق عبر رسالة نصية لتعيين كلمة مرور جديدة.',
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      color: context.colors.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
+                  const SizedBox(height: AppSpacing.xl),
+                ],
                 if (!_codeSent) ...[
                   AppTextField(
                     label: 'رقم الهاتف',
@@ -220,6 +226,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     onPressed: _submitting ? null : _sendCode,
                   ),
                 ] else ...[
+                  const Center(
+                    child: AppLottie(
+                      asset: AppLottieAssets.phoneVerification,
+                      size: 64,
+                      repeat: false,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   if (_infoMessage != null) ...[
                     PasswordMessageBanner(
                       message: _infoMessage!,
@@ -293,7 +307,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     const SizedBox(height: AppSpacing.lg),
                     PasswordMessageBanner(message: _generalError!),
                   ],
-                  const SizedBox(height: AppSpacing.xxl),
+                  const SizedBox(height: AppSpacing.lg),
                   AppButton(
                     label: 'تعيين كلمة المرور الجديدة',
                     height: 52,
