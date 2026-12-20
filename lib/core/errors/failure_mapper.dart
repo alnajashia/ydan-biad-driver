@@ -61,14 +61,15 @@ Failure _map(Object error, {required bool login}) {
     return ServerFailure(_backendMessage(error) ?? ErrorMessages.conflict);
   }
   if (error is TooManyRequestsException) {
-    // Name the real wait when the backend sent one (Retry-After
-    // header or retry_after_seconds) instead of guessing a minute.
+    // The backend's Arabic message (which names the wait) is
+    // shown as-is; the seconds ride along so the screen can
+    // count them down live and keep the button disabled.
     final wait = error.errorModel.retryAfterSeconds;
-    if (wait != null && wait > 0) {
-      return ServerFailure(ErrorMessages.tooManyRequestsAfter(wait));
-    }
     return ServerFailure(
-      _backendMessage(error) ?? ErrorMessages.tooManyRequests,
+      (wait != null && wait > 0)
+          ? ErrorMessages.tooManyRequestsAfter(wait)
+          : (_backendMessage(error) ?? ErrorMessages.tooManyRequests),
+      retryAfterSeconds: wait,
     );
   }
   if (error is ServerException) {
@@ -234,12 +235,13 @@ Failure _validationFailure(ValidationException error) {
       .expand((messages) => messages)
       .firstOrNull;
   // A code-resend refusal carries retry_after_seconds: name the
-  // real wait instead of a vague "wait a little".
+  // real wait and let the screen count it down.
   final wait = model.retryAfterSeconds;
   if (wait != null && wait > 0) {
     return ServerFailure(
       ErrorMessages.waitBeforeNewCode(wait),
       fieldErrors: fieldErrors,
+      retryAfterSeconds: wait,
     );
   }
   return ServerFailure(

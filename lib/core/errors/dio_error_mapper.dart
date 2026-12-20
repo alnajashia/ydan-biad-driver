@@ -22,15 +22,15 @@ AppException mapDioError(DioException e) {
     case DioExceptionType.unknown:
       final response = e.response;
       if (response == null) return const NoInternetException();
-      final retryAfter = int.tryParse(
-        response.headers.value('retry-after') ?? '',
-      );
       final model = ErrorModel.fromResponse(
         response.statusCode ?? 0,
         response.data,
-        retryAfterSeconds: (retryAfter != null && retryAfter > 0)
-            ? retryAfter
-            : null,
+        // HTTP 429: the wait duration may arrive only as the
+        // `Retry-After` header (whole seconds) when the body
+        // carries no `retry_after_seconds`.
+        retryAfterSeconds: int.tryParse(
+          response.headers.value('retry-after')?.trim() ?? '',
+        ),
       );
       return switch (response.statusCode) {
         401 => UnauthorizedException(model),

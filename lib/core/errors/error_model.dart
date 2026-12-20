@@ -19,11 +19,13 @@ class ErrorModel {
   /// Field name -> validation messages (Laravel 422 responses).
   final Map<String, List<String>> fieldErrors;
 
-  /// Machine-readable backend error code, when the payload has one.
+  /// Machine-readable error code when the backend sends one
+  /// (e.g. `too_many_attempts` on HTTP 429).
   final String? code;
 
-  /// Seconds the user must wait before retrying (rate limit /
-  /// code resend), from the payload or the `Retry-After` header.
+  /// How long the backend says to wait before retrying, in
+  /// seconds (HTTP 429 `retry_after_seconds`, or the
+  /// `Retry-After` header). Null when the backend did not say.
   final int? retryAfterSeconds;
 
   factory ErrorModel.fromResponse(
@@ -43,20 +45,14 @@ class ErrorModel {
           }
         });
       }
-      int? parseSeconds(Object? value) => switch (value) {
-        int v => v,
-        num v => v.toInt(),
-        String v => int.tryParse(v),
-        _ => null,
-      };
       return ErrorModel(
         statusCode: statusCode,
         message: data['message']?.toString() ?? '',
         fieldErrors: errors,
-        code: (data['code'] ?? data['error_code'])?.toString(),
+        code: data['code']?.toString(),
+        // The body's own duration wins over the header fallback.
         retryAfterSeconds:
-            parseSeconds(data['retry_after_seconds'] ?? data['retry_after']) ??
-            retryAfterSeconds,
+            _parseSeconds(data['retry_after_seconds']) ?? retryAfterSeconds,
       );
     }
     return ErrorModel(
@@ -64,6 +60,17 @@ class ErrorModel {
       message: data?.toString() ?? '',
       retryAfterSeconds: retryAfterSeconds,
     );
+  }
+
+  /// A positive whole number of seconds, or null for anything
+  /// else (missing, zero, negative, non-numeric).
+  static int? _parseSeconds(Object? value) {
+    final seconds = switch (value) {
+      num n => n.toInt(),
+      String s => int.tryParse(s.trim()),
+      _ => null,
+    };
+    return (seconds != null && seconds > 0) ? seconds : null;
   }
 
   /// First validation message for [field], if any.
