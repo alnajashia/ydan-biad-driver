@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
@@ -8,8 +10,16 @@ enum AppButtonVariant { primary, secondary, turquoise, text }
 /// The app's button, matching the approved design:
 /// [primary] solid orange («التالي»), [secondary] turquoise outline
 /// («رجوع»), [turquoise] solid turquoise, [text] plain text action.
-/// Shows a spinner and disables itself while [isLoading].
-class AppButton extends StatelessWidget {
+///
+/// Double-submit guard: from the first tap until the [onPressed]
+/// future settles the button disables itself and shows a spinner —
+/// even when the caller forgets [isLoading] — so a rapid double tap
+/// can never run the action twice. It re-enables when the action
+/// finishes, including when it throws (the error still propagates to
+/// the caller's own handling via the returned future's zone; callers
+/// that need the error should handle it inside [onPressed] as before).
+/// A caller-provided [isLoading] disables it the same way.
+class AppButton extends StatefulWidget {
   const AppButton({
     super.key,
     required this.label,
@@ -17,6 +27,7 @@ class AppButton extends StatelessWidget {
     this.variant = AppButtonVariant.primary,
     this.icon,
     this.isLoading = false,
+    this.showBusySpinner = true,
     this.expanded = true,
     this.height = 44,
   });
@@ -27,6 +38,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.isLoading = false,
+    this.showBusySpinner = true,
     this.expanded = true,
     this.height = 44,
   }) : variant = AppButtonVariant.secondary;
@@ -37,28 +49,62 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.isLoading = false,
+    this.showBusySpinner = true,
     this.expanded = true,
     this.height = 44,
   }) : variant = AppButtonVariant.turquoise;
 
   final String label;
-  final VoidCallback? onPressed;
+  final FutureOr<void> Function()? onPressed;
   final AppButtonVariant variant;
   final IconData? icon;
   final bool isLoading;
+
+  /// Set false for actions that open a dialog/screen: the button
+  /// still disables until the future settles (no double push), but
+  /// shows no spinner behind the modal.
+  final bool showBusySpinner;
   final bool expanded;
   final double height;
 
   @override
+  State<AppButton> createState() => _AppButtonState();
+}
+
+class _AppButtonState extends State<AppButton> {
+  bool _busy = false;
+
+  Future<void> _handlePressed() async {
+    if (_busy || widget.isLoading || widget.onPressed == null) return;
+    // Claim synchronously, before any await, so a second tap in the
+    // same frame is already locked out.
+    _busy = true;
+    try {
+      final result = widget.onPressed!();
+      if (result is Future<void>) {
+        if (mounted) setState(() {});
+        await result;
+      }
+    } finally {
+      _busy = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final effectiveOnPressed = isLoading ? null : onPressed;
-    final child = isLoading
+    final loading = widget.isLoading || _busy;
+    final showSpinner = widget.isLoading || (_busy && widget.showBusySpinner);
+    final effectiveOnPressed = loading || widget.onPressed == null
+        ? null
+        : _handlePressed;
+    final child = showSpinner
         ? SizedBox(
             width: 22,
             height: 22,
             child: CircularProgressIndicator(
               strokeWidth: 2.5,
-              color: variant == AppButtonVariant.secondary
+              color: widget.variant == AppButtonVariant.secondary
                   ? AppColors.secondary
                   : AppColors.white,
             ),
@@ -67,16 +113,16 @@ class AppButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (icon != null) ...[
-                Icon(icon, size: 20),
+              if (widget.icon != null) ...[
+                Icon(widget.icon, size: 20),
                 const SizedBox(width: AppSpacing.sm),
               ],
-              Text(label),
+              Text(widget.label),
             ],
           );
 
-    final size = Size(expanded ? double.infinity : 0, height);
-    final button = switch (variant) {
+    final size = Size(widget.expanded ? double.infinity : 0, widget.height);
+    final button = switch (widget.variant) {
       AppButtonVariant.primary => ElevatedButton(
         onPressed: effectiveOnPressed,
         style: ElevatedButton.styleFrom(minimumSize: size),
@@ -97,6 +143,8 @@ class AppButton extends StatelessWidget {
         child: child,
       ),
     };
-    return expanded ? SizedBox(width: double.infinity, child: button) : button;
+    return widget.expanded
+        ? SizedBox(width: double.infinity, child: button)
+        : button;
   }
 }

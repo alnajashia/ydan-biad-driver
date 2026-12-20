@@ -21,6 +21,10 @@ class AuthCubit extends Cubit<AuthState> {
   final LoginUseCase _login;
   final LogoutUseCase _logout;
 
+  // Double-submit guards for login/logout/restore.
+  bool _restoring = false;
+  bool _loggingOut = false;
+
   AppUser? get currentUser => switch (state) {
     AuthAuthenticated(:final user) => user,
     _ => null,
@@ -28,6 +32,8 @@ class AuthCubit extends Cubit<AuthState> {
 
   /// Called once at app start.
   Future<void> appStarted() async {
+    if (_restoring) return;
+    _restoring = true;
     AppUser? user;
     try {
       final restored = await _restoreSession(const NoParams());
@@ -37,6 +43,7 @@ class AuthCubit extends Cubit<AuthState> {
       // any failure simply means "signed out".
       user = null;
     }
+    _restoring = false;
     if (user != null) {
       SessionGuard.reset();
       emit(AuthAuthenticated(user));
@@ -50,6 +57,8 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<void> login({required String phone, required String password}) async {
+    final current = state;
+    if (current is AuthUnauthenticated && current.submitting) return;
     emit(const AuthUnauthenticated(submitting: true));
     final result = await _login(LoginParams(phone: phone, password: password));
     result.fold(
@@ -70,7 +79,13 @@ class AuthCubit extends Cubit<AuthState> {
   /// session (tokens + cached user) and land on the login screen
   /// showing «تم إيقاف حسابك» (English UI: its equivalent).
   Future<void> accountSuspended() async {
-    await _logout(const NoParams());
+    if (_loggingOut) return;
+    _loggingOut = true;
+    try {
+      await _logout(const NoParams());
+    } finally {
+      _loggingOut = false;
+    }
     emit(AuthUnauthenticated(error: ErrorMessages.accountSuspendedNotice));
   }
 
@@ -86,7 +101,13 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<void> logout() async {
-    await _logout(const NoParams());
-    emit(const AuthUnauthenticated());
+    if (_loggingOut) return;
+    _loggingOut = true;
+    try {
+      await _logout(const NoParams());
+      emit(const AuthUnauthenticated());
+    } finally {
+      _loggingOut = false;
+    }
   }
 }

@@ -10,6 +10,9 @@ abstract interface class ApiClient {
     CancelToken? cancelToken,
   });
 
+  /// [idempotencyKey]: explicit Idempotency-Key for a creation POST;
+  /// when omitted, the implementation mints/reuses one per submission
+  /// for backend-protected creation endpoints.
   Future<Object?> post(
     String path, {
     Object? data,
@@ -17,6 +20,7 @@ abstract interface class ApiClient {
     bool isFormData = false,
     bool public = false,
     CancelToken? cancelToken,
+    String? idempotencyKey,
   });
 
   Future<Object?> put(

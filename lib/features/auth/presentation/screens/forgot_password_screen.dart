@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -80,6 +82,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Future<void> _sendCode() async {
+    if (_submitting) return;
     final phone = _phone.text.trim();
     final phoneError = phone.isEmpty
         ? 'رقم الهاتف مطلوب'
@@ -116,6 +119,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Future<void> _resetPassword() async {
+    if (_submitting) return;
     final code = _code.text.trim();
     final errors = <String, String>{};
     if (code.isEmpty) {
@@ -159,14 +163,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       (failure) async => _showFailure(failure.message, failure.fieldErrors),
       (message) async {
         setState(() => _submitting = false);
-        await showPasswordSuccessAndPop(
+        // Not awaited: the submit is done; the modal dialog owns
+        // the screen now and the button must not stay in loading.
+        unawaited(showPasswordSuccessAndPop(
           context,
           title: 'تغيير كلمة المرور',
           message:
               message ??
               'تم تغيير كلمة المرور بنجاح. سجّل الدخول الآن بكلمة المرور الجديدة.',
           okLabel: 'حسناً',
-        );
+        ));
       },
     );
   }
