@@ -64,13 +64,18 @@ Failure _map(Object error, {required bool login}) {
     // The backend's Arabic message (which names the wait) is
     // shown as-is; the seconds ride along so the screen can
     // count them down live and keep the button disabled.
+    final wait = error.errorModel.retryAfterSeconds;
     return ServerFailure(
-      _backendMessage(error) ?? ErrorMessages.tooManyRequests,
-      retryAfterSeconds: error.errorModel.retryAfterSeconds,
+      (wait != null && wait > 0)
+          ? ErrorMessages.tooManyRequestsAfter(wait)
+          : (_backendMessage(error) ?? ErrorMessages.tooManyRequests),
+      retryAfterSeconds: wait,
     );
   }
   if (error is ServerException) {
-    return ServerFailure(_backendMessage(error) ?? ErrorMessages.server);
+    return ServerFailure(
+      _backendMessage(error) ?? _statusFallback(error.statusCode),
+    );
   }
   if (error is NoInternetException) {
     return NetworkFailure(ErrorMessages.network);
@@ -179,6 +184,19 @@ Failure? _accountFailure(ErrorModel model) {
     );
   }
 
+  bool isBlockedOrLocked(String lower, String raw) =>
+      raw.contains('محظور') ||
+      raw.contains('مقفل') ||
+      lower.contains('account is blocked') ||
+      lower.contains('account is locked') ||
+      lower.contains('account has been blocked') ||
+      lower.contains('account has been locked');
+  if (any(isBlockedOrLocked)) {
+    return ServerFailure(
+      firstInUiLanguage(isBlockedOrLocked) ?? ErrorMessages.accountBlocked,
+    );
+  }
+
   bool isSuspendedOrInactive(String lower, String raw) =>
       raw.contains('موقوف') ||
       raw.contains('تم إيقاف') ||
@@ -216,8 +234,32 @@ Failure _validationFailure(ValidationException error) {
   final firstFieldMessage = fieldErrors.values
       .expand((messages) => messages)
       .firstOrNull;
+  // A code-resend refusal carries retry_after_seconds: name the
+  // real wait and let the screen count it down.
+  final wait = model.retryAfterSeconds;
+  if (wait != null && wait > 0) {
+    return ServerFailure(
+      ErrorMessages.waitBeforeNewCode(wait),
+      fieldErrors: fieldErrors,
+      retryAfterSeconds: wait,
+    );
+  }
   return ServerFailure(
     _backendMessage(error) ?? firstFieldMessage ?? ErrorMessages.validation,
     fieldErrors: fieldErrors,
   );
 }
+
+/// Specific fallback per HTTP status when the backend sent no
+/// message in the UI language — never one generic server text
+/// for a known case (maintenance, oversized file, bad request).
+String _statusFallback(int statusCode) => switch (statusCode) {
+  0 => ErrorMessages.secureConnection,
+  400 => ErrorMessages.badRequest,
+  405 || 410 => ErrorMessages.notFound,
+  413 => ErrorMessages.payloadTooLarge,
+  423 => ErrorMessages.accountBlocked,
+  429 => ErrorMessages.tooManyRequests,
+  502 || 503 || 504 => ErrorMessages.maintenance,
+  _ => ErrorMessages.server,
+};
