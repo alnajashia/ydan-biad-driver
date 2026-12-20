@@ -41,6 +41,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   bool _codeSent = false;
   bool _submitting = false;
+
+  /// True once the new password was saved: the button goes back
+  /// to grey behind the success dialog.
+  bool _saved = false;
   String? _generalError;
   String? _infoMessage;
 
@@ -60,11 +64,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   void _clearFieldError(String field) {
-    if (_fieldErrors.remove(field) != null) {
-      setState(() {});
-      _formKey.currentState?.validate();
-    }
+    // Always rebuild: submit buttons are grey until their
+    // required fields are filled, then orange.
+    final hadError = _fieldErrors.remove(field) != null;
+    setState(() {});
+    if (hadError) _formKey.currentState?.validate();
   }
+
+  bool get _canSendCode => _phone.text.trim().isNotEmpty;
+
+  bool get _canReset =>
+      !_saved &&
+      _code.text.trim().isNotEmpty &&
+      _newPassword.text.isNotEmpty &&
+      _confirmPassword.text.isNotEmpty;
 
   void _showFailure(String message, Map<String, List<String>> fieldErrors) {
     setState(() {
@@ -163,17 +176,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     await result.fold(
       (failure) async => _showFailure(failure.message, failure.fieldErrors),
       (message) async {
-        setState(() => _submitting = false);
+        setState(() {
+          _submitting = false;
+          _saved = true;
+        });
         // Not awaited: the submit is done; the modal dialog owns
         // the screen now and the button must not stay in loading.
-        unawaited(showPasswordSuccessAndPop(
-          context,
-          title: 'تغيير كلمة المرور',
-          message:
-              message ??
-              'تم تغيير كلمة المرور بنجاح. سجّل الدخول الآن بكلمة المرور الجديدة.',
-          okLabel: 'حسناً',
-        ));
+        unawaited(
+          showPasswordSuccessAndPop(
+            context,
+            title: 'تغيير كلمة المرور',
+            message:
+                message ??
+                'تم تغيير كلمة المرور بنجاح. سجّل الدخول الآن بكلمة المرور الجديدة.',
+            okLabel: 'حسناً',
+          ),
+        );
       },
     );
   }
@@ -223,7 +241,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     label: 'إرسال رمز التحقق',
                     height: 52,
                     isLoading: _submitting,
-                    onPressed: _submitting ? null : _sendCode,
+                    onPressed: _submitting || !_canSendCode ? null : _sendCode,
                   ),
                 ] else ...[
                   const Center(
@@ -312,11 +330,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     label: 'تعيين كلمة المرور الجديدة',
                     height: 52,
                     isLoading: _submitting,
-                    onPressed: _submitting ? null : _resetPassword,
+                    onPressed: _submitting || !_canReset
+                        ? null
+                        : _resetPassword,
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   TextButton(
-                    onPressed: _submitting ? null : _sendCode,
+                    onPressed: _submitting || !_canSendCode ? null : _sendCode,
                     child: Text('إعادة إرسال الرمز'),
                   ),
                 ],

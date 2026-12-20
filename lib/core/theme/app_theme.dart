@@ -74,8 +74,13 @@ abstract final class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.onPrimary,
-          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.45),
-          disabledForegroundColor: AppColors.onPrimary,
+          // Save/submit rule (2026-12-20): a disabled primary
+          // button is flat grey — the form is unchanged or its
+          // required fields are still empty. It turns orange only
+          // when there is something to save. (AppButton overrides
+          // this while loading, so the spinner stays visible.)
+          disabledBackgroundColor: p.border,
+          disabledForegroundColor: p.textSecondary,
           elevation: 0,
           minimumSize: const Size.fromHeight(56),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
@@ -115,6 +120,8 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.secondary,
           foregroundColor: AppColors.onSecondary,
+          disabledBackgroundColor: p.border,
+          disabledForegroundColor: p.textSecondary,
           minimumSize: const Size.fromHeight(56),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.borderLg),
           textStyle: textTheme.labelLarge,
