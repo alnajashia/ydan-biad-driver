@@ -37,8 +37,10 @@ class ConflictException extends ServerException {
   ConflictException(super.errorModel);
 }
 
-/// HTTP 429 — the backend throttles login/refresh (5/min) and
-/// register (10/min); back off instead of retrying immediately.
+/// HTTP 429 — too many attempts for this phone. The backend
+/// answers `code: too_many_attempts`, an Arabic message naming
+/// the wait, `retry_after_seconds` and a `Retry-After` header;
+/// the screens count the wait down instead of retrying early.
 class TooManyRequestsException extends ServerException {
   TooManyRequestsException(super.errorModel);
 }

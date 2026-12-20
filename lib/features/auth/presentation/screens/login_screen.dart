@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../../core/errors/error_messages.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/app_validators.dart';
@@ -164,11 +165,23 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ],
                       const SizedBox(height: AppSpacing.xxl),
+                      // HTTP 429: the button stays disabled and
+                      // grey, counting the backend's wait down
+                      // live («حاول بعد X ثانية»), and
+                      // re-enables exactly at zero.
                       AppButton(
-                        label: 'تسجيل الدخول',
+                        label: unauthenticated.retryBlocked
+                            ? ErrorMessages.retryAfter(
+                                unauthenticated.retrySecondsLeft,
+                              )
+                            : 'تسجيل الدخول',
                         height: 52,
                         isLoading: unauthenticated.submitting,
-                        onPressed: unauthenticated.submitting ? null : _login,
+                        onPressed:
+                            unauthenticated.submitting ||
+                                unauthenticated.retryBlocked
+                            ? null
+                            : _login,
                       ),
                     ],
                   ),

@@ -27,6 +27,12 @@ AppException mapDioError(DioException e) {
       final model = ErrorModel.fromResponse(
         response.statusCode ?? 0,
         response.data,
+        // HTTP 429: the wait duration may arrive only as the
+        // `Retry-After` header (whole seconds) when the body
+        // carries no `retry_after_seconds`.
+        retryAfterSeconds: int.tryParse(
+          response.headers.value('retry-after')?.trim() ?? '',
+        ),
       );
       return switch (response.statusCode) {
         401 => UnauthorizedException(model),
