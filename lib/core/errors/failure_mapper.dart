@@ -61,8 +61,12 @@ Failure _map(Object error, {required bool login}) {
     return ServerFailure(_backendMessage(error) ?? ErrorMessages.conflict);
   }
   if (error is TooManyRequestsException) {
+    // The backend's Arabic message (which names the wait) is
+    // shown as-is; the seconds ride along so the screen can
+    // count them down live and keep the button disabled.
     return ServerFailure(
       _backendMessage(error) ?? ErrorMessages.tooManyRequests,
+      retryAfterSeconds: error.errorModel.retryAfterSeconds,
     );
   }
   if (error is ServerException) {

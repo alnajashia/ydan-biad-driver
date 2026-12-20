@@ -70,6 +70,13 @@ abstract final class ErrorMessages {
     'A data conflict occurred. Please refresh and try again.',
   );
 
+  /// Live countdown label on a rate-limited submit button:
+  /// «حاول بعد X ثانية», ticking down every second to zero.
+  static String retryAfter(int seconds) => ErrorMessageLocale.pick(
+    'حاول بعد $seconds ثانية',
+    'Try again in $seconds seconds',
+  );
+
   static String get tooManyRequests => ErrorMessageLocale.pick(
     'محاولات كثيرة في وقت قصير، انتظر دقيقة ثم حاول مجدداً.',
     'Too many attempts in a short time. Please wait a minute and try again.',
