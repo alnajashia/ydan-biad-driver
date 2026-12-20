@@ -26,6 +26,7 @@ class FakeApiClient implements ApiClient {
     bool isFormData = false,
     bool public = false,
     CancelToken? cancelToken,
+    String? idempotencyKey,
   }) async {
     lastPostPath = path;
     lastPostData = data;

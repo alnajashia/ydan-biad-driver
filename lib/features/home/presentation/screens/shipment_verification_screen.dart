@@ -79,6 +79,7 @@ class _VerificationContent extends StatefulWidget {
 class _VerificationContentState extends State<_VerificationContent> {
   final Set<int> _checked = {};
   bool _successDialogShown = false;
+  bool _confirming = false;
 
   void _toggle(int shipmentId) {
     setState(() {
@@ -87,6 +88,8 @@ class _VerificationContentState extends State<_VerificationContent> {
   }
 
   Future<void> _confirmAndDepart(DriverTrip trip) async {
+    if (_confirming) return;
+    _confirming = true;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -107,6 +110,7 @@ class _VerificationContentState extends State<_VerificationContent> {
         ],
       ),
     );
+    _confirming = false;
     if (confirmed != true || !mounted) return;
     context.read<TripDetailsCubit>().depart();
   }
@@ -253,7 +257,7 @@ class _VerificationContentState extends State<_VerificationContent> {
               AppSpacing.lg,
             ),
             child: ElevatedButton(
-              onPressed: (allChecked && !state.submitting)
+              onPressed: (allChecked && !state.submitting && !_confirming)
                   ? () => _confirmAndDepart(trip)
                   : null,
               style: ElevatedButton.styleFrom(

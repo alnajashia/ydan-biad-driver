@@ -222,6 +222,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               variant: AppButtonVariant.secondary,
               icon: Icons.logout,
               height: 48,
+              showBusySpinner: false,
               onPressed: _confirmLogout,
             ),
           ],

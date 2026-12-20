@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/di/injection.dart';
@@ -55,6 +57,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   }
 
   Future<void> _changePassword() async {
+    if (_submitting) return;
     final errors = <String, String>{};
     if (_currentPassword.text.isEmpty) {
       errors['current_password'] = 'أدخل كلمة المرور الحالية';
@@ -109,12 +112,14 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       },
       (message) async {
         setState(() => _submitting = false);
-        await showPasswordSuccessAndPop(
+        // Not awaited: the submit is done; the modal dialog owns
+        // the screen now and the button must not stay in loading.
+        unawaited(showPasswordSuccessAndPop(
           context,
           title: 'تغيير كلمة المرور',
           message: message ?? 'تم تغيير كلمة المرور بنجاح.',
           okLabel: 'حسناً',
-        );
+        ));
       },
     );
   }

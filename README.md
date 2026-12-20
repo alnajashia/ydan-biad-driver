@@ -63,7 +63,8 @@
 
 ```bash
 flutter pub get
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api
+flutter run # الافتراضي: https://ydanbiad.cranl.net/api
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api # تجاوز محلي
 ```
 
 التحقق: `flutter analyze` نظيف، `flutter test`، و`flutter build web`.

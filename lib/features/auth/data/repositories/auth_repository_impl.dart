@@ -1,4 +1,5 @@
 import '../../../../core/constants/app_enums.dart';
+import '../../../../core/errors/error_messages.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_mapper.dart';
 import '../../../../core/utils/result.dart';
@@ -27,24 +28,33 @@ class AuthRepositoryImpl implements AuthRepository {
       // the account must belong to a driver and be active. Nothing
       // is persisted when the guard refuses the sign-in.
       if (user.role != UserRole.driver) {
-        return const ResultFailure(
-          ServerFailure('هذا التطبيق مخصص للسائقين فقط. حسابك ليس حساب سائق.'),
+        return ResultFailure(
+          ServerFailure(
+            ErrorMessageLocale.pick(
+              'هذا التطبيق مخصص للسائقين فقط. حسابك ليس حساب سائق.',
+              'This app is for drivers only. Your account is not a driver account.',
+            ),
+          ),
         );
       }
       if (user.status != UserStatus.active) {
-        return const ResultFailure(
-          ServerFailure('حسابك غير مفعّل بعد. تواصل مع الإدارة لتفعيل الحساب.'),
+        return ResultFailure(
+          ServerFailure(
+            user.status == UserStatus.suspended
+                ? ErrorMessages.accountSuspended
+                : ErrorMessages.accountNotActive,
+          ),
         );
       }
 
       await _local.saveSession(session);
       final cached = _local.cachedUser;
       if (cached == null) {
-        return const ResultFailure(ServerFailure('Malformed login response'));
+        return ResultFailure(ServerFailure(ErrorMessages.unexpected));
       }
       return Success(cached);
     } catch (e) {
-      return ResultFailure(mapExceptionToFailure(e));
+      return ResultFailure(mapLoginExceptionToFailure(e));
     }
   }
 
