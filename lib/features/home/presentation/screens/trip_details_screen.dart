@@ -36,8 +36,8 @@ class TripDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          cubit ?? sl<TripDetailsCubit>(param1: tripId)..load(),
+      create: (_) => cubit ?? sl<TripDetailsCubit>(param1: tripId)
+        ..load(),
       child: _TripDetailsView(onTripChanged: onTripChanged),
     );
   }
@@ -83,10 +83,8 @@ class _TripDetailsView extends StatelessWidget {
     // and send it with POST /trips/{id}/arrive {code}.
     final code = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => _ArriveCodeDialog(
-        trip: trip,
-        initialCode: storedOtp ?? '',
-      ),
+      builder: (dialogContext) =>
+          _ArriveCodeDialog(trip: trip, initialCode: storedOtp ?? ''),
     );
     if (code != null && context.mounted) {
       context.read<TripDetailsCubit>().arrive(code: code);
@@ -177,10 +175,7 @@ class _TripDetailsView extends StatelessWidget {
                 _DetailRow(label: 'عدد الشحنات', value: trip.shipmentsText),
                 _DetailRow(label: 'إجمالي الوزن', value: trip.weightText),
                 if (trip.vehicleId != null)
-                  _DetailRow(
-                    label: 'رقم المركبة',
-                    value: '#${trip.vehicleId}',
-                  ),
+                  _DetailRow(label: 'رقم المركبة', value: '#${trip.vehicleId}'),
                 _DetailRow(label: 'رقم الرحلة', value: '#${trip.displayCode}'),
                 if (trip.departedAt != null)
                   _DetailRow(
@@ -288,6 +283,7 @@ class _TripDetailsView extends StatelessWidget {
                     label: 'بدء',
                     height: 48,
                     isLoading: state.submitting,
+                    showBusySpinner: false,
                     onPressed: state.submitting
                         ? null
                         : () => _startVerification(context, trip),
@@ -310,6 +306,7 @@ class _TripDetailsView extends StatelessWidget {
                   label: 'إنهاء الرحلة / الوصول',
                   height: 48,
                   isLoading: state.submitting,
+                  showBusySpinner: false,
                   onPressed: state.submitting
                       ? null
                       : () => _confirmArrive(context, trip, state.tripOtp),
@@ -430,8 +427,9 @@ class _ArriveCodeDialog extends StatefulWidget {
 }
 
 class _ArriveCodeDialogState extends State<_ArriveCodeDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initialCode);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialCode,
+  );
 
   @override
   void dispose() {

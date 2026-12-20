@@ -23,6 +23,7 @@ class _FakeApiClient implements ApiClient {
     bool isFormData = false,
     bool public = false,
     CancelToken? cancelToken,
+    String? idempotencyKey,
   }) async => {
     'user': userJson,
     'access_token': 'access',
