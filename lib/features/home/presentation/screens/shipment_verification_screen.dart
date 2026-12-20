@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_lottie.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../cubit/trip_details_cubit.dart';
@@ -121,10 +122,10 @@ class _VerificationContentState extends State<_VerificationContent> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        icon: const Icon(
-          Icons.check_circle,
-          color: AppColors.secondary,
-          size: 44,
+        icon: const AppLottie(
+          asset: AppLottieAssets.successConfirmation,
+          size: 96,
+          repeat: false,
         ),
         title: const Text('تم التحقق من الشحنات وبدأت الرحلة'),
         content: const Text('تم استلام شحناتك من أمين المخزن بنجاح.'),

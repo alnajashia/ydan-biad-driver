@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_lottie.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../cubit/trip_details_cubit.dart';
@@ -440,6 +441,11 @@ class _ArriveCodeDialogState extends State<_ArriveCodeDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      icon: const AppLottie(
+        asset: AppLottieAssets.phoneVerification,
+        size: 96,
+        repeat: false,
+      ),
       title: const Text('إنهاء الرحلة'),
       content: Column(
         mainAxisSize: MainAxisSize.min,

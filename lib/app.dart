@@ -6,7 +6,7 @@ import 'core/config/app_config.dart';
 import 'core/di/injection.dart';
 import 'core/network/session_guard.dart';
 import 'core/theme/app_theme.dart';
-import 'core/widgets/app_states.dart';
+import 'core/widgets/app_lottie.dart';
 import 'features/auth/auth.dart';
 import 'features/home/home.dart';
 import 'features/theme/presentation/cubit/theme_cubit.dart';
@@ -61,7 +61,17 @@ class YdanBiadApp extends StatelessWidget {
             home: BlocBuilder<AuthCubit, AuthState>(
               builder: (context, state) {
                 return switch (state) {
-                  AuthUnknown() => const Scaffold(body: AppLoading()),
+                  // Entry splash while the session restores (this app
+                  // has no onboarding flow — driver accounts are
+                  // created by the administration).
+                  AuthUnknown() => const Scaffold(
+                    body: Center(
+                      child: AppLottie(
+                        asset: AppLottieAssets.onboardingDelivery,
+                        size: 220,
+                      ),
+                    ),
+                  ),
                   AuthAuthenticated() => const HomeShell(),
                   AuthUnauthenticated() => const LoginScreen(),
                 };

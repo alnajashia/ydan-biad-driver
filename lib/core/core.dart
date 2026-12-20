@@ -33,6 +33,7 @@ export 'utils/app_validators.dart';
 export 'utils/formatters.dart';
 export 'utils/result.dart';
 export 'widgets/app_button.dart';
+export 'widgets/app_lottie.dart';
 export 'widgets/app_states.dart';
 export 'widgets/app_text_field.dart';
 export 'widgets/step_progress_indicator.dart';
