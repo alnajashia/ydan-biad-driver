@@ -122,15 +122,36 @@ class _AppButtonState extends State<AppButton> {
           );
 
     final size = Size(widget.expanded ? double.infinity : 0, widget.height);
+    // Disabled because the form has nothing to save yet: flat grey
+    // (theme). Disabled because an action is running: pale brand
+    // colour, so the white spinner stays visible.
+    final loadingStyle = loading
+        ? (
+            disabledBackgroundColor:
+                (widget.variant == AppButtonVariant.turquoise
+                        ? AppColors.secondary
+                        : AppColors.primary)
+                    .withValues(alpha: 0.45),
+            disabledForegroundColor: AppColors.white,
+          )
+        : null;
     final button = switch (widget.variant) {
       AppButtonVariant.primary => ElevatedButton(
         onPressed: effectiveOnPressed,
-        style: ElevatedButton.styleFrom(minimumSize: size),
+        style: ElevatedButton.styleFrom(
+          minimumSize: size,
+          disabledBackgroundColor: loadingStyle?.disabledBackgroundColor,
+          disabledForegroundColor: loadingStyle?.disabledForegroundColor,
+        ),
         child: child,
       ),
       AppButtonVariant.turquoise => FilledButton(
         onPressed: effectiveOnPressed,
-        style: FilledButton.styleFrom(minimumSize: size),
+        style: FilledButton.styleFrom(
+          minimumSize: size,
+          disabledBackgroundColor: loadingStyle?.disabledBackgroundColor,
+          disabledForegroundColor: loadingStyle?.disabledForegroundColor,
+        ),
         child: child,
       ),
       AppButtonVariant.secondary => OutlinedButton(

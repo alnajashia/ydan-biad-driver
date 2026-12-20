@@ -33,6 +33,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   final _confirmPassword = TextEditingController();
 
   bool _submitting = false;
+
+  /// True once the password was saved: the button goes back to
+  /// grey (nothing left to save) behind the success dialog.
+  bool _saved = false;
   String? _generalError;
 
   /// Field errors by backend key (current_password / new_password /
@@ -50,11 +54,18 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   }
 
   void _clearFieldError(String field) {
-    if (_fieldErrors.remove(field) != null) {
-      setState(() {});
-      _formKey.currentState?.validate();
-    }
+    // Always rebuild: the save button is grey until every
+    // required field is filled, then orange.
+    final hadError = _fieldErrors.remove(field) != null;
+    setState(() {});
+    if (hadError) _formKey.currentState?.validate();
   }
+
+  bool get _canSubmit =>
+      !_saved &&
+      _currentPassword.text.isNotEmpty &&
+      _newPassword.text.isNotEmpty &&
+      _confirmPassword.text.isNotEmpty;
 
   Future<void> _changePassword() async {
     if (_submitting) return;
@@ -111,15 +122,20 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         _formKey.currentState?.validate();
       },
       (message) async {
-        setState(() => _submitting = false);
+        setState(() {
+          _submitting = false;
+          _saved = true;
+        });
         // Not awaited: the submit is done; the modal dialog owns
         // the screen now and the button must not stay in loading.
-        unawaited(showPasswordSuccessAndPop(
-          context,
-          title: 'تغيير كلمة المرور',
-          message: message ?? 'تم تغيير كلمة المرور بنجاح.',
-          okLabel: 'حسناً',
-        ));
+        unawaited(
+          showPasswordSuccessAndPop(
+            context,
+            title: 'تغيير كلمة المرور',
+            message: message ?? 'تم تغيير كلمة المرور بنجاح.',
+            okLabel: 'حسناً',
+          ),
+        );
       },
     );
   }
@@ -189,7 +205,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   label: 'حفظ كلمة المرور الجديدة',
                   height: 52,
                   isLoading: _submitting,
-                  onPressed: _submitting ? null : _changePassword,
+                  onPressed: _submitting || !_canSubmit
+                      ? null
+                      : _changePassword,
                 ),
               ],
             ),
