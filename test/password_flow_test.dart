@@ -23,6 +23,7 @@ class _RecordingApiClient implements ApiClient {
     bool isFormData = false,
     bool public = false,
     CancelToken? cancelToken,
+    String? idempotencyKey,
   }) async {
     posts.add((path: path, data: data, public: public));
     return {'message': 'تم بنجاح'};
