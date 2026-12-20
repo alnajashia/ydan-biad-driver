@@ -17,20 +17,24 @@ AppException mapDioError(DioException e) {
     case DioExceptionType.connectionError:
       return const NoInternetException();
     case DioExceptionType.badCertificate:
-      return ServerException(
-        ErrorModel(statusCode: 0, message: 'حدث خطأ، حاول مجدداً.'),
-      );
+      return ServerException(ErrorModel(statusCode: 0, message: ''));
     case DioExceptionType.badResponse:
     case DioExceptionType.unknown:
       final response = e.response;
       if (response == null) return const NoInternetException();
+      final retryAfter = int.tryParse(
+        response.headers.value('retry-after') ?? '',
+      );
       final model = ErrorModel.fromResponse(
         response.statusCode ?? 0,
         response.data,
+        retryAfterSeconds: (retryAfter != null && retryAfter > 0)
+            ? retryAfter
+            : null,
       );
       return switch (response.statusCode) {
         401 => UnauthorizedException(model),
-        403 => ForbiddenException(model),
+        403 || 423 => ForbiddenException(model),
         404 => NotFoundException(model),
         409 => ConflictException(model),
         422 => ValidationException(model),
