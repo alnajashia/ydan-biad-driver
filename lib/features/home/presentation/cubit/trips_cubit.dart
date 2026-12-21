@@ -34,7 +34,7 @@ class TripsCubit extends Cubit<TripsState> {
     final previous = state;
     final tripsResult = await _repository.trips();
     // Branch names are decoration for the route rows: a failed
-    // reference fetch falls back to «فرع #id», never to an error.
+    // reference fetch falls back to plain Arabic, never to an error or a raw id.
     final branchesResult = await _repository.branches();
     tripsResult.fold(
       (failure) {

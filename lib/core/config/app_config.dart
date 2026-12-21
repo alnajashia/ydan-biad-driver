@@ -16,7 +16,7 @@ abstract final class AppConfig {
 
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://ydanbiad.cranl.net/api',
+    defaultValue: 'https://ydanbiad-gdlziw.cranl.net/api',
   );
 
   static const Duration connectTimeout = Duration(seconds: 20);
