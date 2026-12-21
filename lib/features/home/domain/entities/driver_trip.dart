@@ -17,15 +17,18 @@ class TripShipment extends Equatable {
 
   final int id;
   final String trackingNumber;
-  final double totalWeight;
+
+  /// Null until the shipment is actually weighed — never shown
+  /// as 0 kg.
+  final double? totalWeight;
   final ShipmentStatus? status;
 
-  String get weightText => '${_formatWeight(totalWeight)} كجم';
+  String get weightText => _weightText(totalWeight);
 
   factory TripShipment.fromJson(Map<String, dynamic> json) => TripShipment(
     id: (json['id'] as num?)?.toInt() ?? 0,
     trackingNumber: json['tracking_number']?.toString() ?? '',
-    totalWeight: (json['total_weight'] as num?)?.toDouble() ?? 0,
+    totalWeight: (json['total_weight'] as num?)?.toDouble(),
     status: ShipmentStatus.fromValue(json['status']),
   );
 
@@ -39,7 +42,8 @@ class TripShipment extends Equatable {
 /// Branch *names* are not part of the resource — the trip carries
 /// branch ids, and the presentation layer resolves names through
 /// the public reference data ([BranchRef]); until then the route
-/// falls back to «فرع #id».
+/// falls back to plain Arabic («لم يحدد الفرع بعد» /
+/// «اسم الفرع غير متاح») — never a raw id.
 class DriverTrip extends Equatable {
   const DriverTrip({
     required this.id,
@@ -70,7 +74,10 @@ class DriverTrip extends Equatable {
 
   /// Computed on the server from the assigned shipments.
   final int shipmentsCount;
-  final double totalWeight;
+
+  /// Null until the trip's shipments are actually weighed —
+  /// never shown as 0 kg.
+  final double? totalWeight;
 
   final int? vehicleId;
   final DateTime? departedAt;
@@ -111,7 +118,7 @@ class DriverTrip extends Equatable {
 
   String get shipmentsText => '$shipmentsCount شحنة';
 
-  String get weightText => '${_formatWeight(totalWeight)} كجم';
+  String get weightText => _weightText(totalWeight);
 
   bool get isScheduled => status == TripStatus.scheduled;
   bool get isInProgress => status == TripStatus.inProgress;
@@ -128,7 +135,7 @@ class DriverTrip extends Equatable {
       driverUserId: (json['driver_user_id'] as num?)?.toInt() ?? 0,
       status: TripStatus.fromValue(json['status']) ?? TripStatus.scheduled,
       shipmentsCount: (json['shipments_count'] as num?)?.toInt() ?? 0,
-      totalWeight: (json['total_weight'] as num?)?.toDouble() ?? 0,
+      totalWeight: (json['total_weight'] as num?)?.toDouble(),
       vehicleId: (json['vehicle_id'] as num?)?.toInt(),
       departedAt: DateTime.tryParse(json['departed_at']?.toString() ?? ''),
       arrivedAt: DateTime.tryParse(json['arrived_at']?.toString() ?? ''),
@@ -197,6 +204,11 @@ class DepartResult extends Equatable {
   @override
   List<Object?> get props => [trip, otpCode];
 }
+
+/// «لم يوزن بعد» while the real weight is unknown; otherwise the
+/// real weight with its unit. A missing weight is never 0 kg.
+String _weightText(double? value) =>
+    value == null ? 'لم يوزن بعد' : '${_formatWeight(value)} كجم';
 
 /// `850` for whole numbers, `6.8` otherwise — the designs write
 /// weights both ways.
