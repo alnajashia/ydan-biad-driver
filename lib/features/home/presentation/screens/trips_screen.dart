@@ -373,6 +373,13 @@ class _CompletedTripRow extends StatelessWidget {
                     'رحلة ${trip.displayCode} • ${_dateLabel(trip)}',
                     style: theme.textTheme.bodyMedium,
                   ),
+                  // Done/cancelled history carries the same real
+                  // shipment count + weight as active trips
+                  // («لم يوزن بعد» when it was never weighed).
+                  Text(
+                    '${trip.shipmentsText} • الوزن: ${trip.weightText}',
+                    style: theme.textTheme.bodyMedium,
+                  ),
                 ],
               ),
             ),

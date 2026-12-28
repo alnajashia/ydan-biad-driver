@@ -348,9 +348,15 @@ class _ShipmentCard extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
                       'الوزن: ${shipment.weightText}'
+                      '${shipment.parcelsText != null ? ' • ${shipment.parcelsText}' : ''}'
                       '${shipment.status != null ? ' • ${shipment.status!.label}' : ''}',
                       style: theme.textTheme.bodyMedium,
                     ),
+                    if (shipment.parcelWeightsText != null)
+                      Text(
+                        shipment.parcelWeightsText!,
+                        style: theme.textTheme.bodyMedium,
+                      ),
                   ],
                 ),
               ),

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/constants/app_enums.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// One of the driver's vehicles, mirroring the backend's
 /// `VehicleResource` (GET /driver/vehicle → `{vehicles: [...]}`).
@@ -20,37 +21,45 @@ class Vehicle extends Equatable {
   final String model;
   final String plateNumber;
 
-  /// Maximum load in kilograms (the «الحمولة القصوى»).
-  final double maxLoadKg;
+  /// Maximum load in kilograms (the «الحمولة القصوى»). Null when
+  /// the backend did not specify it — never a fabricated 0.
+  final double? maxLoadKg;
 
   final VehicleType? type;
   final VehicleStatus? status;
 
-  String get name => model;
+  String get name => model.trim().isEmpty ? 'مركبة' : model.trim();
 
   String get capacityText {
-    final load = maxLoadKg == maxLoadKg.roundToDouble()
-        ? maxLoadKg.toInt().toString()
-        : maxLoadKg.toStringAsFixed(1);
-    return 'حمولة $load كجم';
+    final load = maxLoadKg;
+    if (load == null || load <= 0) return 'غير محددة';
+    return 'حمولة ${Formatters.weightKg(load)}';
   }
 
-  /// Details line for the vehicle card: type • plate.
+  /// Details line for the vehicle card: type • plate. An empty
+  /// plate is omitted, never shown as «لوحة » with nothing after it.
   String get detailsText {
     final parts = <String>[
       if (type != null) type!.label,
-      'لوحة $plateNumber',
+      if (plateNumber.trim().isNotEmpty) 'لوحة ${plateNumber.trim()}',
     ];
     return parts.join(' • ');
   }
 
   factory Vehicle.fromJson(Map<String, dynamic> json) => Vehicle(
-    id: (json['id'] as num?)?.toInt() ?? 0,
-    model: json['model']?.toString() ?? '',
-    plateNumber: json['plate_number']?.toString() ?? '',
-    maxLoadKg: (json['max_load_kg'] as num?)?.toDouble() ?? 0,
-    type: VehicleType.fromValue(json['type']),
-    status: VehicleStatus.fromValue(json['status']),
+    id: Formatters.integer(json['id']) ?? 0,
+    // Defensive: model/plate may arrive under alias keys or as
+    // non-strings; capacity is a decimal column and may be a
+    // string ("1200.00") under either capacity key.
+    model: (json['model'] ?? json['name'] ?? '').toString().trim(),
+    plateNumber: (json['plate_number'] ?? json['plate'] ?? '')
+        .toString()
+        .trim(),
+    maxLoadKg: Formatters.positiveWeight(
+      json['max_load_kg'] ?? json['capacity_kg'] ?? json['capacity'],
+    ),
+    type: VehicleType.fromValue(json['type']?.toString()),
+    status: VehicleStatus.fromValue(json['status']?.toString()),
   );
 
   @override
