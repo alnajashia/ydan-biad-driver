@@ -166,13 +166,22 @@ void main() {
     });
 
     test('suspended account: English backend gets the Arabic fallback', () {
-      for (final english in [
-        'Your account is suspended. Please contact the administration.',
-        'This account is not active.',
-      ]) {
-        final failure = mapLoginExceptionToFailure(_validation422(english));
-        expect(failure.message, 'حسابك موقوف، تواصل مع مدير النظام');
-      }
+      final failure = mapLoginExceptionToFailure(
+        _validation422(
+          'Your account is suspended. Please contact the administration.',
+        ),
+      );
+      expect(failure.message, 'حسابك موقوف، تواصل مع مدير النظام');
+
+      // Not-yet-active is a different state from suspended and
+      // keeps its own Arabic text, on 422 and on 403 alike.
+      const notActive = 'حسابك غير مفعّل بعد. تواصل مع الإدارة لتفعيل الحساب.';
+      expect(
+        mapLoginExceptionToFailure(
+          _validation422('This account is not active.'),
+        ).message,
+        notActive,
+      );
       final forbidden = mapLoginExceptionToFailure(
         ForbiddenException(
           const ErrorModel(
@@ -181,7 +190,7 @@ void main() {
           ),
         ),
       );
-      expect(forbidden.message, 'حسابك موقوف، تواصل مع مدير النظام');
+      expect(forbidden.message, notActive);
     });
 
     test('pending activation: backend Arabic as-is, English translated', () {

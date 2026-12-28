@@ -135,13 +135,13 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            _available
-                                ? 'جاهز لاستقبال الرحلات'
-                                : 'لن تصل إليك رحلات جديدة',
-                            style: theme.textTheme.bodyMedium,
-                          ),
+                          if (!_available) ...[
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'لن تصل إليك رحلات جديدة',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ],
                         ],
                       ),
                     ),
