@@ -194,8 +194,23 @@ class _TripDetailsView extends StatelessWidget {
                   ),
                 _DetailRow(label: 'عدد الشحنات', value: trip.shipmentsText),
                 _DetailRow(label: 'إجمالي الوزن', value: trip.weightText),
-                if (trip.vehicleId != null)
-                  _DetailRow(label: 'رقم المركبة', value: '#${trip.vehicleId}'),
+                if (trip.vehicleId != null ||
+                    trip.vehicleModel != null ||
+                    trip.vehiclePlate != null) ...[
+                  _DetailRow(
+                    label: 'المركبة',
+                    value: trip.vehicleModel ?? 'مركبة مسجلة',
+                  ),
+                  if (trip.vehiclePlate != null)
+                    _DetailRow(
+                      label: 'لوحة المركبة',
+                      value: trip.vehiclePlate!,
+                    ),
+                  _DetailRow(
+                    label: 'الحمولة القصوى',
+                    value: trip.vehicleCapacityText,
+                  ),
+                ],
                 _DetailRow(label: 'رقم الرحلة', value: '#${trip.displayCode}'),
                 if (trip.departedAt != null)
                   _DetailRow(
@@ -510,7 +525,17 @@ class _ShipmentRow extends StatelessWidget {
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text(shipment.weightText, style: theme.textTheme.bodyMedium),
+                Text(
+                  shipment.parcelsText == null
+                      ? shipment.weightText
+                      : '${shipment.parcelsText} • ${shipment.weightText}',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                if (shipment.parcelWeightsText != null)
+                  Text(
+                    shipment.parcelWeightsText!,
+                    style: theme.textTheme.bodyMedium,
+                  ),
                 if (shipment.status != null) ...[
                   const SizedBox(height: AppSpacing.xs),
                   StatusChip(label: shipment.status!.label),

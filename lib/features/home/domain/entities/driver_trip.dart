@@ -3,37 +3,129 @@ import 'package:equatable/equatable.dart';
 import '../../../../core/constants/app_enums.dart';
 import '../../../../core/errors/error_model.dart';
 import '../../../../core/errors/exceptions.dart';
+import '../../../../core/utils/formatters.dart';
+
+/// One parcel inside a [TripShipment] (`parcels[]` rows from the
+/// backend: `{id, type_code, description, item_count, weight}`).
+/// Its weight is null («لم يوزن بعد») until really weighed.
+class TripParcel extends Equatable {
+  const TripParcel({
+    required this.id,
+    required this.weight,
+    this.description,
+    this.itemCount,
+  });
+
+  final int id;
+  final double? weight;
+  final String? description;
+  final int? itemCount;
+
+  String get weightText => Formatters.weightText(weight);
+
+  factory TripParcel.fromJson(Map<String, dynamic> json) => TripParcel(
+    id: Formatters.integer(json['id']) ?? 0,
+    // Decimal-string safe; zero/negative reads as not weighed.
+    weight: Formatters.positiveWeight(json['weight']),
+    description: json['description']?.toString(),
+    itemCount: Formatters.integer(json['item_count']),
+  );
+
+  @override
+  List<Object?> get props => [id, weight, description, itemCount];
+}
 
 /// One shipment assigned to a trip, as embedded by the backend's
 /// `TripResource` / `BranchTransferTripResource`:
-/// `{id, tracking_number, status, total_weight}`.
+/// `{id, tracking_number, status, total_weight, parcels_count,
+/// parcels}`.
 class TripShipment extends Equatable {
   const TripShipment({
     required this.id,
     required this.trackingNumber,
     required this.totalWeight,
     this.status,
+    this.parcels,
+    this.parcelsCount,
   });
 
   final int id;
   final String trackingNumber;
 
   /// Null until the shipment is actually weighed — never shown
-  /// as 0 kg.
+  /// as 0 kg. Derived from the parcel weights only when every
+  /// parcel is really weighed and the server total is absent.
   final double? totalWeight;
   final ShipmentStatus? status;
 
-  String get weightText => _weightText(totalWeight);
+  /// Parcel rows when the backend loaded them; null when absent.
+  final List<TripParcel>? parcels;
 
-  factory TripShipment.fromJson(Map<String, dynamic> json) => TripShipment(
-    id: (json['id'] as num?)?.toInt() ?? 0,
-    trackingNumber: json['tracking_number']?.toString() ?? '',
-    totalWeight: (json['total_weight'] as num?)?.toDouble(),
-    status: ShipmentStatus.fromValue(json['status']),
-  );
+  /// Real parcel count (`parcels_count`, else the loaded rows);
+  /// null when unknown — never a fabricated 0.
+  final int? parcelsCount;
+
+  String get weightText => Formatters.weightText(totalWeight);
+
+  /// «طرد واحد» / «طردان» / «3 طرد», or null when unknown.
+  String? get parcelsText => switch (parcelsCount) {
+    null => null,
+    1 => 'طرد واحد',
+    2 => 'طردان',
+    final n => '$n طرد',
+  };
+
+  /// Per-parcel weights for the row, e.g.
+  /// «أوزان الطرود: 1.25 كجم، لم يوزن بعد»; null with no rows.
+  String? get parcelWeightsText {
+    final rows = parcels;
+    if (rows == null || rows.isEmpty) return null;
+    return 'أوزان الطرود: ${rows.map((e) => e.weightText).join('، ')}';
+  }
+
+  factory TripShipment.fromJson(Map<String, dynamic> json) {
+    final rawParcels = json['parcels'];
+    final parcels = rawParcels is List
+        ? rawParcels
+              .whereType<Map>()
+              .map((e) => TripParcel.fromJson(Map<String, dynamic>.from(e)))
+              .toList()
+        : null;
+    final serverWeight = Formatters.positiveWeight(json['total_weight']);
+    return TripShipment(
+      id: Formatters.integer(json['id']) ?? 0,
+      trackingNumber: json['tracking_number']?.toString() ?? '',
+      totalWeight: serverWeight ?? _sumParcelWeights(parcels),
+      status: ShipmentStatus.fromValue(json['status']?.toString()),
+      parcels: parcels,
+      parcelsCount:
+          Formatters.integer(json['parcels_count']) ??
+          (parcels == null || parcels.isEmpty ? null : parcels.length),
+    );
+  }
+
+  /// Sum only when EVERY parcel is weighed; a partial sum would
+  /// understate the shipment, so it stays «لم يوزن بعد».
+  static double? _sumParcelWeights(List<TripParcel>? parcels) {
+    if (parcels == null || parcels.isEmpty) return null;
+    var total = 0.0;
+    for (final parcel in parcels) {
+      final weight = parcel.weight;
+      if (weight == null) return null;
+      total += weight;
+    }
+    return total > 0 ? total : null;
+  }
 
   @override
-  List<Object?> get props => [id, trackingNumber, totalWeight, status];
+  List<Object?> get props => [
+    id,
+    trackingNumber,
+    totalWeight,
+    status,
+    parcels,
+    parcelsCount,
+  ];
 }
 
 /// Which backend entity a [DriverTrip] came from. The two live in
@@ -75,6 +167,12 @@ class DriverTrip extends Equatable {
     this.sourceBranchName,
     this.destinationBranchName,
     this.vehicleId,
+    this.vehiclePlate,
+    this.vehicleModel,
+    this.vehicleCapacityKg,
+    this.knownWeight,
+    this.weighedShipmentsCount,
+    this.unweighedShipmentsCount,
     this.departedAt,
     this.arrivedAt,
     this.notes,
@@ -113,6 +211,22 @@ class DriverTrip extends Equatable {
   final String? destinationBranchName;
 
   final int? vehicleId;
+
+  /// Vehicle identity/capacity as carried by the trip resource
+  /// (flat `vehicle_plate`/`vehicle_model`/`vehicle_capacity_kg`
+  /// or the nested `vehicle` object). Capacity is null when
+  /// unspecified — never a fabricated 0.
+  final String? vehiclePlate;
+  final String? vehicleModel;
+  final double? vehicleCapacityKg;
+
+  /// Partial (known) weight and weighed/unweighed counts as
+  /// reported by the backend. [knownWeight] is NEVER shown as the
+  /// trip total while any shipment is still unweighed.
+  final double? knownWeight;
+  final int? weighedShipmentsCount;
+  final int? unweighedShipmentsCount;
+
   final DateTime? departedAt;
   final DateTime? arrivedAt;
   final String? notes;
@@ -146,6 +260,12 @@ class DriverTrip extends Equatable {
     sourceBranchName: sourceBranchName,
     destinationBranchName: destinationBranchName,
     vehicleId: vehicleId,
+    vehiclePlate: vehiclePlate,
+    vehicleModel: vehicleModel,
+    vehicleCapacityKg: vehicleCapacityKg,
+    knownWeight: knownWeight,
+    weighedShipmentsCount: weighedShipmentsCount,
+    unweighedShipmentsCount: unweighedShipmentsCount,
     departedAt: departedAt ?? this.departedAt,
     arrivedAt: arrivedAt ?? this.arrivedAt,
     notes: notes,
@@ -164,7 +284,14 @@ class DriverTrip extends Equatable {
     _ => '$shipmentsCount شحنة',
   };
 
-  String get weightText => _weightText(totalWeight);
+  String get weightText => Formatters.weightText(totalWeight);
+
+  /// «حمولة 1200 كجم» / «غير محددة» for the trip's vehicle.
+  String get vehicleCapacityText {
+    final capacity = vehicleCapacityKg;
+    if (capacity == null || capacity <= 0) return 'غير محددة';
+    return 'حمولة ${Formatters.weightKg(capacity)}';
+  }
 
   bool get isScheduled => status == TripStatus.scheduled;
   bool get isInProgress => status == TripStatus.inProgress;
@@ -182,21 +309,43 @@ class DriverTrip extends Equatable {
         json['kind'] == 'branch_transfer_trip' ||
         json['task_kind'] == 'branch_transfer_trip' ||
         json.containsKey('assignee_type');
+    // Counts/ids may arrive as strings; a missing/zero count with
+    // loaded shipment rows falls back to the real row count.
+    final parsedCount = Formatters.integer(json['shipments_count']);
+    final shipmentsCount = (parsedCount == null || parsedCount <= 0)
+        ? (shipments?.length ?? 0)
+        : parsedCount;
+    final weighedCount = Formatters.integer(json['weighed_shipments_count']);
+    final unweighedCount = Formatters.integer(
+      json['unweighed_shipments_count'],
+    );
+    final knownWeight = Formatters.positiveWeight(json['known_weight']);
+    final vehicle = json['vehicle'] is Map
+        ? Map<String, dynamic>.from(json['vehicle'] as Map)
+        : const <String, dynamic>{};
+    String? text(Object? v) {
+      final t = v?.toString().trim();
+      return (t == null || t.isEmpty) ? null : t;
+    }
+
     return DriverTrip(
-      id: (json['id'] as num?)?.toInt() ?? 0,
+      id: Formatters.integer(json['id']) ?? 0,
       tripNumber: json['trip_number']?.toString() ?? '',
-      sourceBranchId: (json['source_branch_id'] as num?)?.toInt() ?? 0,
+      sourceBranchId: Formatters.integer(json['source_branch_id']) ?? 0,
       destinationBranchId:
-          (json['destination_branch_id'] as num?)?.toInt() ?? 0,
-      driverUserId: (json['driver_user_id'] as num?)?.toInt() ?? 0,
-      status: TripStatus.fromValue(json['status']) ?? TripStatus.scheduled,
-      shipmentsCount:
-          (json['shipments_count'] as num?)?.toInt() ?? shipments?.length ?? 0,
-      // Transfer trips carry no trip-level weight: sum the real
-      // shipment weights, and stay «لم يوزن بعد» while any of them
-      // is still unweighed — never a partial or invented total.
-      totalWeight:
-          (json['total_weight'] as num?)?.toDouble() ?? _sumWeights(shipments),
+          Formatters.integer(json['destination_branch_id']) ?? 0,
+      driverUserId: Formatters.integer(json['driver_user_id']) ?? 0,
+      status:
+          TripStatus.fromValue(json['status']?.toString()) ??
+          TripStatus.scheduled,
+      shipmentsCount: shipmentsCount,
+      totalWeight: _resolveTotalWeight(
+        serverTotal: Formatters.positiveWeight(json['total_weight']),
+        knownWeight: knownWeight,
+        shipments: shipments,
+        shipmentsCount: shipmentsCount,
+        unweighedCount: unweighedCount,
+      ),
       kind: isTransfer ? TripKind.branchTransfer : TripKind.intercity,
       transferCode: json['transfer_code']?.toString(),
       sourceBranchName: _branchName(
@@ -207,7 +356,20 @@ class DriverTrip extends Equatable {
         json['destination_branch'],
         json['destination_branch_name'],
       ),
-      vehicleId: (json['vehicle_id'] as num?)?.toInt(),
+      vehicleId:
+          Formatters.integer(json['vehicle_id']) ??
+          Formatters.integer(vehicle['id']),
+      vehiclePlate: text(json['vehicle_plate'] ?? vehicle['plate_number']),
+      vehicleModel: text(json['vehicle_model'] ?? vehicle['model']),
+      vehicleCapacityKg: Formatters.positiveWeight(
+        json['vehicle_capacity_kg'] ??
+            json['vehicle_max_load_kg'] ??
+            vehicle['capacity_kg'] ??
+            vehicle['max_load_kg'],
+      ),
+      knownWeight: knownWeight,
+      weighedShipmentsCount: weighedCount,
+      unweighedShipmentsCount: unweighedCount,
       departedAt: DateTime.tryParse(
         (json['departed_at'] ?? json['started_at'])?.toString() ?? '',
       ),
@@ -219,6 +381,37 @@ class DriverTrip extends Equatable {
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
       updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
     );
+  }
+
+  /// Trip-total truth (intercity AND transfer alike): the total
+  /// is real only once EVERY shipment is weighed. While any is
+  /// unweighed — per the embedded rows or the backend's
+  /// unweighed count — it stays null («لم يوزن بعد»); the partial
+  /// known sum is never promoted to a total, and a server 0 is
+  /// not a weighed load. Cancelled shipments are not carried,
+  /// so they neither add weight nor block the total.
+  static double? _resolveTotalWeight({
+    required double? serverTotal,
+    required double? knownWeight,
+    required List<TripShipment>? shipments,
+    required int shipmentsCount,
+    required int? unweighedCount,
+  }) {
+    if (unweighedCount != null && unweighedCount > 0) return null;
+    final carried = shipments
+        ?.where((e) => e.status != ShipmentStatus.cancelled)
+        .toList();
+    if (carried != null && carried.isNotEmpty) {
+      // Rows loaded: trust them over a stale/partial server total.
+      return _sumWeights(carried);
+    }
+    if (serverTotal != null) return serverTotal;
+    // No rows and no server total: the known sum is the total
+    // only when the backend says nothing is left unweighed.
+    if (knownWeight != null && shipmentsCount > 0 && unweighedCount == 0) {
+      return knownWeight;
+    }
+    return null;
   }
 
   static String? _branchName(Object? branch, Object? flatName) {
@@ -238,7 +431,7 @@ class DriverTrip extends Equatable {
       if (weight == null) return null;
       total += weight;
     }
-    return total;
+    return total > 0 ? total : null;
   }
 
   @override
@@ -256,6 +449,12 @@ class DriverTrip extends Equatable {
     sourceBranchName,
     destinationBranchName,
     vehicleId,
+    vehiclePlate,
+    vehicleModel,
+    vehicleCapacityKg,
+    knownWeight,
+    weighedShipmentsCount,
+    unweighedShipmentsCount,
     departedAt,
     arrivedAt,
     notes,
@@ -299,16 +498,4 @@ class DepartResult extends Equatable {
 
   @override
   List<Object?> get props => [trip, otpCode];
-}
-
-/// «لم يوزن بعد» while the real weight is unknown; otherwise the
-/// real weight with its unit. A missing weight is never 0 kg.
-String _weightText(double? value) =>
-    value == null ? 'لم يوزن بعد' : '${_formatWeight(value)} كجم';
-
-/// `850` for whole numbers, `6.8` otherwise — the designs write
-/// weights both ways.
-String _formatWeight(double value) {
-  if (value == value.roundToDouble()) return value.toInt().toString();
-  return value.toStringAsFixed(1);
 }
