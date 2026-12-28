@@ -160,7 +160,7 @@ void main() {
             'max_load_kg': '1000.00',
           },
       );
-      expect(nested.vehicleId, 12);
+      expect(nested.vehiclePlate, isNot('12'));
       expect(nested.vehiclePlate, '888');
       expect(nested.vehicleCapacityKg, 1000);
 

@@ -166,7 +166,6 @@ class DriverTrip extends Equatable {
     this.transferCode,
     this.sourceBranchName,
     this.destinationBranchName,
-    this.vehicleId,
     this.vehiclePlate,
     this.vehicleModel,
     this.vehicleCapacityKg,
@@ -191,7 +190,7 @@ class DriverTrip extends Equatable {
   final TripStatus status;
 
   /// Computed on the server from the assigned shipments.
-  final int shipmentsCount;
+  final int? shipmentsCount;
 
   /// Null until the trip's shipments are actually weighed —
   /// never shown as 0 kg.
@@ -210,7 +209,6 @@ class DriverTrip extends Equatable {
   final String? sourceBranchName;
   final String? destinationBranchName;
 
-  final int? vehicleId;
 
   /// Vehicle identity/capacity as carried by the trip resource
   /// (flat `vehicle_plate`/`vehicle_model`/`vehicle_capacity_kg`
@@ -259,7 +257,6 @@ class DriverTrip extends Equatable {
     transferCode: transferCode ?? this.transferCode,
     sourceBranchName: sourceBranchName,
     destinationBranchName: destinationBranchName,
-    vehicleId: vehicleId,
     vehiclePlate: vehiclePlate,
     vehicleModel: vehicleModel,
     vehicleCapacityKg: vehicleCapacityKg,
@@ -279,9 +276,11 @@ class DriverTrip extends Equatable {
   /// «شحنة واحدة» / «شحنتان» / «3 شحنة» — a one-shipment transfer
   /// trip reads naturally, never «1 شحنة».
   String get shipmentsText => switch (shipmentsCount) {
+    null => 'غير معروف',
+    0 => 'لا شحنات',
     1 => 'شحنة واحدة',
     2 => 'شحنتان',
-    _ => '$shipmentsCount شحنة',
+    final n => '$n شحنة',
   };
 
   String get weightText => Formatters.weightText(totalWeight);
@@ -312,9 +311,13 @@ class DriverTrip extends Equatable {
     // Counts/ids may arrive as strings; a missing/zero count with
     // loaded shipment rows falls back to the real row count.
     final parsedCount = Formatters.integer(json['shipments_count']);
-    final shipmentsCount = (parsedCount == null || parsedCount <= 0)
-        ? (shipments?.length ?? 0)
-        : parsedCount;
+    // Unknown stays unknown: a missing count with no loaded rows
+    // is never fabricated as «0 شحنة» (Ahmed, 2026-12-28).
+    final shipmentsCount = (parsedCount == null || parsedCount < 0)
+        ? shipments?.length
+        : (parsedCount == 0 && shipments != null && shipments.isNotEmpty
+              ? shipments.length
+              : parsedCount);
     final weighedCount = Formatters.integer(json['weighed_shipments_count']);
     final unweighedCount = Formatters.integer(
       json['unweighed_shipments_count'],
@@ -356,10 +359,12 @@ class DriverTrip extends Equatable {
         json['destination_branch'],
         json['destination_branch_name'],
       ),
-      vehicleId:
-          Formatters.integer(json['vehicle_id']) ??
-          Formatters.integer(vehicle['id']),
-      vehiclePlate: text(json['vehicle_plate'] ?? vehicle['plate_number']),
+      vehiclePlate: text(
+        json['vehicle_plate'] ??
+            json['vehicle_number'] ??
+            vehicle['plate_number'] ??
+            vehicle['vehicle_number'],
+      ),
       vehicleModel: text(json['vehicle_model'] ?? vehicle['model']),
       vehicleCapacityKg: Formatters.positiveWeight(
         json['vehicle_capacity_kg'] ??
@@ -394,7 +399,7 @@ class DriverTrip extends Equatable {
     required double? serverTotal,
     required double? knownWeight,
     required List<TripShipment>? shipments,
-    required int shipmentsCount,
+    required int? shipmentsCount,
     required int? unweighedCount,
   }) {
     if (unweighedCount != null && unweighedCount > 0) return null;
@@ -408,7 +413,7 @@ class DriverTrip extends Equatable {
     if (serverTotal != null) return serverTotal;
     // No rows and no server total: the known sum is the total
     // only when the backend says nothing is left unweighed.
-    if (knownWeight != null && shipmentsCount > 0 && unweighedCount == 0) {
+    if (knownWeight != null && (shipmentsCount ?? 0) > 0 && unweighedCount == 0) {
       return knownWeight;
     }
     return null;
@@ -448,7 +453,6 @@ class DriverTrip extends Equatable {
     transferCode,
     sourceBranchName,
     destinationBranchName,
-    vehicleId,
     vehiclePlate,
     vehicleModel,
     vehicleCapacityKg,
