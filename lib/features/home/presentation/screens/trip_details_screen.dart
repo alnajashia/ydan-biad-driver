@@ -5,6 +5,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_lottie.dart';
+import '../../../../core/widgets/otp_code_field.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../cubit/trip_details_cubit.dart';
@@ -582,50 +583,62 @@ class _ArriveCodeDialogState extends State<_ArriveCodeDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final complete = _controller.text.trim().length == 6;
+    // Explicit content width: AlertDialog sizes itself by intrinsic
+    // width, which the boxes' LayoutBuilder cannot answer.
+    final contentWidth = (MediaQuery.sizeOf(context).width - 80).clamp(
+      240.0,
+      360.0,
+    );
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.xxl,
+      ),
       icon: const AppLottie(
         asset: AppLottieAssets.phoneVerification,
-        size: 96,
+        size: 72,
         repeat: false,
       ),
       title: const Text('إنهاء الرحلة'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'وصلت إلى فرع الوجهة؟ أدخل رمز الرحلة الذي حصلت '
-            'عليه عند بدء الرحلة ${widget.trip.tripNumber} — سيحوّل '
-            'إنهاء الرحلة شحناتها إلى «في فرع الوجهة».',
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          TextField(
-            controller: _controller,
-            keyboardType: TextInputType.number,
-            maxLength: 6,
-            textAlign: TextAlign.center,
-            textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(
-              labelText: 'رمز الرحلة',
-              hintText: '6 أرقام',
-              counterText: '',
+      content: SizedBox(
+        width: contentWidth,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'وصلت إلى فرع الوجهة؟ أدخل رمز الرحلة الذي حصلت '
+              'عليه عند بدء الرحلة ${widget.trip.tripNumber} — سيحوّل '
+              'إنهاء الرحلة شحناتها إلى «في فرع الوجهة».',
             ),
-            onChanged: (_) => setState(() {}),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.lg),
+            OtpCodeField(
+              label: 'رمز الرحلة',
+              controller: _controller,
+              autofocus: _controller.text.isEmpty,
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            // Large single-press confirm: AppButton disables itself
+            // from the first tap, so the arrive code can never be
+            // submitted twice.
+            AppButton(
+              label: 'تأكيد الوصول',
+              height: 56,
+              onPressed: complete
+                  ? () => Navigator.of(context).pop(_controller.text.trim())
+                  : null,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppButton.secondary(
+              label: 'رجوع',
+              height: 52,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('رجوع'),
-        ),
-        FilledButton(
-          onPressed: _controller.text.trim().length == 6
-              ? () => Navigator.of(context).pop(_controller.text.trim())
-              : null,
-          child: const Text('تأكيد الوصول'),
-        ),
-      ],
     );
   }
 }

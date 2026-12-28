@@ -278,11 +278,11 @@ void main() {
       // The confirm dialog asks for the trip OTP; no stored code
       // yet, so the field starts empty and confirm is disabled.
       expect(find.text('رمز الرحلة'), findsOneWidget);
-      final confirm = find.widgetWithText(FilledButton, 'تأكيد الوصول');
-      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
-      await tester.enterText(find.byType(TextField), kTripOtp);
+      final confirm = find.widgetWithText(ElevatedButton, 'تأكيد الوصول');
+      expect(tester.widget<ElevatedButton>(confirm).onPressed, isNull);
+      await tester.enterText(find.byType(TextField).first, kTripOtp);
       await tester.pump();
-      expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
+      expect(tester.widget<ElevatedButton>(confirm).onPressed, isNotNull);
       await tester.tap(confirm);
       await tester.pumpAndSettle();
 
@@ -322,9 +322,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('إنهاء الرحلة / الوصول'));
       await tester.pumpAndSettle();
-      final field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.controller?.text, kTripOtp);
-      await tester.tap(find.widgetWithText(FilledButton, 'تأكيد الوصول'));
+      // The stored code is prefilled across the six digit boxes.
+      final boxes = tester
+          .widgetList<TextField>(find.byType(TextField))
+          .map((field) => field.controller?.text ?? '')
+          .join();
+      expect(boxes, kTripOtp);
+      await tester.tap(find.widgetWithText(ElevatedButton, 'تأكيد الوصول'));
       await tester.pumpAndSettle();
 
       expect(driver.arrivedIds, [2]);
@@ -351,9 +355,9 @@ void main() {
 
       await tester.tap(find.text('إنهاء الرحلة / الوصول'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), kTripOtp);
+      await tester.enterText(find.byType(TextField).first, kTripOtp);
       await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'تأكيد الوصول'));
+      await tester.tap(find.widgetWithText(ElevatedButton, 'تأكيد الوصول'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('لا يمكن إنهاء الرحلة'), findsOneWidget);
@@ -377,9 +381,9 @@ void main() {
 
       await tester.tap(find.text('إنهاء الرحلة / الوصول'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '000000');
+      await tester.enterText(find.byType(TextField).first, '000000');
       await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'تأكيد الوصول'));
+      await tester.tap(find.widgetWithText(ElevatedButton, 'تأكيد الوصول'));
       await tester.pumpAndSettle();
 
       expect(
