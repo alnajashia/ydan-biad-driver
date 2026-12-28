@@ -40,6 +40,16 @@ abstract final class ApiEndpoints {
   static String driverTripById(Object id) => '/driver/trips/$id';
   static const String driverVehicle = '/driver/vehicle';
 
+  // Flexible branch-to-branch transfer trips assigned to this
+  // driver (Ahmed, 2026-12-28): 1..n shipments, same-city allowed.
+  // Read-only for the driver: the source branch's warehouse keeper
+  // hands the batch over (that starts the trip and issues the
+  // transfer code), and the destination keeper confirms receipt
+  // with the code the driver gives him.
+  static const String driverTransferTrips = '/driver/transfer-trips';
+  static String driverTransferTripById(Object id) =>
+      '/driver/transfer-trips/$id';
+
   // Trip lifecycle transitions (role:admin,employee,driver; the
   // assigned driver may depart/arrive his own trips).
   static String tripDepart(Object id) => '/trips/$id/depart';

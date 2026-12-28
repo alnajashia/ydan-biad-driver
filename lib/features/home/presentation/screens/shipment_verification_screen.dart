@@ -15,9 +15,14 @@ import '../widgets/home_chrome.dart';
 /// Pops with the trip OTP issued by depart, or `null` when the
 /// driver backs out before departing.
 class ShipmentVerificationScreen extends StatelessWidget {
-  const ShipmentVerificationScreen({super.key, required this.tripId});
+  const ShipmentVerificationScreen({
+    super.key,
+    required this.tripId,
+    this.kind = TripKind.intercity,
+  });
 
   final int tripId;
+  final TripKind kind;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +30,7 @@ class ShipmentVerificationScreen extends StatelessWidget {
       appBar: homeAppBar(context, 'التحقق من الشحنات'),
       body: ShipmentVerificationBody(
         tripId: tripId,
+        kind: kind,
         onDeparted: (otp) => Navigator.of(context).pop(otp),
       ),
     );
@@ -40,11 +46,13 @@ class ShipmentVerificationBody extends StatelessWidget {
   const ShipmentVerificationBody({
     super.key,
     required this.tripId,
+    this.kind = TripKind.intercity,
     this.tripNumber,
     this.onDeparted,
   });
 
   final int tripId;
+  final TripKind kind;
 
   /// Shown in the header when known upfront (the shell tab);
   /// otherwise read from the loaded trip.
@@ -58,7 +66,7 @@ class ShipmentVerificationBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => sl<TripDetailsCubit>(param1: tripId)..load(),
+      create: (_) => sl<TripDetailsCubit>(param1: tripId, param2: kind)..load(),
       child: _VerificationContent(
         fallbackTripNumber: tripNumber,
         onDeparted: onDeparted,
@@ -96,8 +104,9 @@ class _VerificationContentState extends State<_VerificationContent> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('بدء الرحلة'),
         content: Text(
-          'تم التحقق من جميع الشحنات (${trip.shipmentsCount}). '
-          'بدء الرحلة الآن؟ ستتحول الشحنات إلى «في الطريق إلى فرع الوجهة».',
+          'تم التحقق من جميع الشحنات (${trip.shipmentsText}). '
+          'بدء الرحلة الآن؟ ستستلم الشحنات من أمين مخزن فرع المصدر '
+          'وتتحول إلى «في الطريق إلى فرع الوجهة».',
         ),
         actions: [
           TextButton(
@@ -128,7 +137,7 @@ class _VerificationContentState extends State<_VerificationContent> {
           repeat: false,
         ),
         title: const Text('تم التحقق من الشحنات وبدأت الرحلة'),
-        content: const Text('تم استلام شحناتك من أمين المخزن بنجاح.'),
+        content: const Text('تم استلام الشحنات من أمين مخزن فرع المصدر بنجاح.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
@@ -147,8 +156,7 @@ class _VerificationContentState extends State<_VerificationContent> {
       listenWhen: (previous, current) =>
           current is TripDetailsLoaded &&
           current.completedAction == TripAction.depart,
-      listener: (context, state) =>
-          _onDeparted(state as TripDetailsLoaded),
+      listener: (context, state) => _onDeparted(state as TripDetailsLoaded),
       builder: (context, state) {
         return switch (state) {
           TripDetailsLoading() => const AppLoading(),
@@ -264,8 +272,7 @@ class _VerificationContentState extends State<_VerificationContent> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: AppColors.onPrimary,
-                disabledBackgroundColor:
-                    theme.colorScheme.surfaceContainerLow,
+                disabledBackgroundColor: theme.colorScheme.surfaceContainerLow,
                 disabledForegroundColor: theme.colorScheme.onSurfaceVariant,
                 minimumSize: const Size.fromHeight(48),
               ),
@@ -361,11 +368,7 @@ class _ShipmentCard extends StatelessWidget {
                         ),
                 ),
                 child: checked
-                    ? const Icon(
-                        Icons.check,
-                        size: 18,
-                        color: AppColors.white,
-                      )
+                    ? const Icon(Icons.check, size: 18, color: AppColors.white)
                     : null,
               ),
             ],

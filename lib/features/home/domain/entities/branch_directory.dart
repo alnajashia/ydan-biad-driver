@@ -15,8 +15,22 @@ class BranchDirectory {
   factory BranchDirectory.fromList(List<BranchRef> branches) =>
       BranchDirectory({for (final branch in branches) branch.id: branch});
 
-  String nameOf(int branchId) {
+  String nameOf(int branchId, {String? fallback}) {
     if (branchId <= 0) return 'لم يحدد الفرع بعد';
-    return byId[branchId]?.displayName ?? 'اسم الفرع غير متاح';
+    final known = byId[branchId]?.displayName;
+    if (known != null && known.isNotEmpty) return known;
+    if (fallback != null && fallback.isNotEmpty) return fallback;
+    return 'اسم الفرع غير متاح';
+  }
+
+  /// True when both branches sit in the same city (a same-city
+  /// transfer trip) — only when the reference data knows both.
+  bool sameCity(int sourceBranchId, int destinationBranchId) {
+    final sourceCity = byId[sourceBranchId]?.cityName;
+    final destinationCity = byId[destinationBranchId]?.cityName;
+    return sourceCity != null &&
+        sourceCity.isNotEmpty &&
+        sourceCity == destinationCity &&
+        sourceBranchId != destinationBranchId;
   }
 }

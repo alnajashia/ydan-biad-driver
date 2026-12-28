@@ -15,7 +15,7 @@ import '../widgets/home_chrome.dart';
 class TripsScreen extends StatelessWidget {
   const TripsScreen({super.key, required this.onOpenTripDetails});
 
-  final ValueChanged<int> onOpenTripDetails;
+  final ValueChanged<DriverTrip> onOpenTripDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -93,9 +93,19 @@ class TripsScreen extends StatelessWidget {
               for (final trip in active) ...[
                 _ActiveTripCard(
                   trip: trip,
-                  fromName: state.branches.nameOf(trip.sourceBranchId),
-                  toName: state.branches.nameOf(trip.destinationBranchId),
-                  onTap: () => onOpenTripDetails(trip.id),
+                  fromName: state.branches.nameOf(
+                    trip.sourceBranchId,
+                    fallback: trip.sourceBranchName,
+                  ),
+                  toName: state.branches.nameOf(
+                    trip.destinationBranchId,
+                    fallback: trip.destinationBranchName,
+                  ),
+                  sameCity: state.branches.sameCity(
+                    trip.sourceBranchId,
+                    trip.destinationBranchId,
+                  ),
+                  onTap: () => onOpenTripDetails(trip),
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
@@ -120,11 +130,13 @@ class TripsScreen extends StatelessWidget {
                         trip: completed[i],
                         fromName: state.branches.nameOf(
                           completed[i].sourceBranchId,
+                          fallback: completed[i].sourceBranchName,
                         ),
                         toName: state.branches.nameOf(
                           completed[i].destinationBranchId,
+                          fallback: completed[i].destinationBranchName,
                         ),
-                        onTap: () => onOpenTripDetails(completed[i].id),
+                        onTap: () => onOpenTripDetails(completed[i]),
                       ),
                     ],
                   ],
@@ -151,11 +163,13 @@ class TripsScreen extends StatelessWidget {
                         trip: cancelled[i],
                         fromName: state.branches.nameOf(
                           cancelled[i].sourceBranchId,
+                          fallback: cancelled[i].sourceBranchName,
                         ),
                         toName: state.branches.nameOf(
                           cancelled[i].destinationBranchId,
+                          fallback: cancelled[i].destinationBranchName,
                         ),
-                        onTap: () => onOpenTripDetails(cancelled[i].id),
+                        onTap: () => onOpenTripDetails(cancelled[i]),
                         chipLabel: 'ملغاة',
                       ),
                     ],
@@ -216,12 +230,16 @@ class _ActiveTripCard extends StatelessWidget {
     required this.fromName,
     required this.toName,
     required this.onTap,
+    this.sameCity = false,
   });
 
   final DriverTrip trip;
   final String fromName;
   final String toName;
   final VoidCallback onTap;
+
+  /// Both branches in one city — a same-city transfer trip.
+  final bool sameCity;
 
   @override
   Widget build(BuildContext context) {
@@ -246,12 +264,22 @@ class _ActiveTripCard extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               StatusChip(
-                label: trip.isInProgress ? 'في الطريق' : 'تبدأ قريباً',
+                label: trip.isInProgress ? 'قيد الإنجاز' : 'تبدأ قريباً',
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
           RouteRow(fromCity: fromName, toCity: toName),
+          if (sameCity) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'نقل بين فرعين داخل نفس المدينة',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,10 +295,7 @@ class _ActiveTripCard extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: InfoBox(
-                  label: 'الحالة',
-                  value: trip.status.label,
-                ),
+                child: InfoBox(label: 'الحالة', value: trip.status.label),
               ),
             ],
           ),

@@ -34,14 +34,14 @@ class TripSuccessScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.xl,
           ),
           child: Column(
             children: [
-              const Spacer(),
+              const SizedBox(height: AppSpacing.xl),
               const AppLottie(
                 asset: AppLottieAssets.successConfirmation,
                 size: 170,
@@ -67,7 +67,7 @@ class TripSuccessScreen extends StatelessWidget {
                   child: Column(
                     children: [
                       Text(
-                        'رمز الرحلة',
+                        trip.isTransfer ? 'رمز التسليم' : 'رمز الرحلة',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
@@ -87,7 +87,9 @@ class TripSuccessScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
-                        'اعرض هذا الرمز على موظف الفرع / أمين المخزن',
+                        trip.isTransfer
+                            ? 'اعرض هذا الرمز على أمين مخزن فرع الوجهة'
+                            : 'اعرض هذا الرمز على أمين مخزن فرع المصدر',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w700,
@@ -95,9 +97,15 @@ class TripSuccessScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
-                        'ستعطي نفس الرمز عند استلام الشحنات من الفرع '
-                        'المصدر وعند تسليمها في فرع الوجهة. تجده أيضاً '
-                        'في الإشعارات.',
+                        trip.isTransfer
+                            ? 'عند تسليم الشحنات أعطِ هذا الرمز لأمين '
+                                  'مخزن فرع الوجهة ليؤكد الاستلام. تبقى '
+                                  'الرحلة «قيد الإنجاز» حتى يؤكد، وتجد '
+                                  'الرمز أيضاً في تفاصيل الرحلة.'
+                            : 'ستعطي نفس الرمز عند استلام الشحنات من '
+                                  'أمين مخزن فرع المصدر وعند تسليمها '
+                                  'لأمين مخزن فرع الوجهة. تجده أيضاً في '
+                                  'الإشعارات.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium,
                       ),
@@ -125,7 +133,7 @@ class TripSuccessScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const Spacer(),
+              const SizedBox(height: AppSpacing.xxl),
               AppButton(
                 label: 'إنهاء',
                 height: 52,
@@ -182,9 +190,9 @@ enum TripSuccessKind {
 
   String subtitle(DriverTrip trip) => switch (this) {
     TripSuccessKind.departed =>
-      'تم استلام ${trip.shipmentsCount} شحنة من أمين المخزن، '
-          'والرحلة ${trip.tripNumber} في الطريق الآن.',
+      'تم استلام ${trip.shipmentsText} من أمين مخزن فرع المصدر، '
+          'والرحلة ${trip.tripNumber} قيد الإنجاز الآن.',
     TripSuccessKind.arrived =>
-      'تم تسليم ${trip.shipmentsCount} شحنة لأمين مخزن فرع الوجهة بنجاح.',
+      'تم تسليم ${trip.shipmentsText} لأمين مخزن فرع الوجهة بنجاح.',
   };
 }

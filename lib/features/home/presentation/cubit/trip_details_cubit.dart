@@ -10,24 +10,39 @@ part 'trip_details_state.dart';
 
 /// One trip's detail + its lifecycle actions (depart / arrive).
 ///
-/// The trip OTP (Phase 8: one code per trip) is stored in secure
+/// Intercity: the trip OTP (one code per trip) is stored in secure
 /// storage the moment depart returns it, so the details screen can
-/// show the «waiting for branch handover» state and prefill the
-/// arrive code — the driver shows the same code at the source
-/// handover and again at the destination receipt.
+/// show it for the warehouse keeper at the source pickup and
+/// prefill the arrive code at the destination receipt.
+///
+/// Transfer (branch-to-branch): the transfer code is re-readable
+/// from the backend while the trip is «قيد الإنجاز», so nothing is
+/// stored locally — and the driver has no arrive action: the
+/// destination branch's warehouse keeper confirms receipt with
+/// the code, and only then does the trip complete.
 class TripDetailsCubit extends Cubit<TripDetailsState> {
-  TripDetailsCubit(this._repository, this.tripId, this._otpStore)
-    : super(const TripDetailsLoading());
+  TripDetailsCubit(
+    this._repository,
+    this.tripId,
+    this._otpStore, {
+    this.kind = TripKind.intercity,
+  }) : super(const TripDetailsLoading());
 
   final DriverRepository _repository;
   final int tripId;
   final TripOtpStore _otpStore;
+  final TripKind kind;
+
+  bool get _isTransfer => kind == TripKind.branchTransfer;
 
   Future<void> load() async {
     emit(const TripDetailsLoading());
-    final tripResult = await _repository.trip(tripId);
+    final tripResult = await _repository.trip(tripId, kind: kind);
     final branchesResult = await _repository.branches();
-    final storedOtp = await _otpStore.readOtp(tripId);
+    // The OTP store is keyed by trip id alone; transfer trips live
+    // in another table (ids can collide) and carry their code in
+    // the response, so they never touch it.
+    final storedOtp = _isTransfer ? null : await _otpStore.readOtp(tripId);
     tripResult.fold(
       (failure) => emit(TripDetailsError(failure.message)),
       (trip) => emit(
@@ -44,10 +59,13 @@ class TripDetailsCubit extends Cubit<TripDetailsState> {
   }
 
   Future<void> depart() async {
+    // A transfer trip starts with the source warehouse keeper's
+    // handover, never from the driver app.
+    if (_isTransfer) return;
     final current = state;
     if (current is! TripDetailsLoaded || current.submitting) return;
     emit(current.copyWith(submitting: true, clearActionError: true));
-    final result = await _repository.depart(tripId);
+    final result = await _repository.depart(tripId, kind: kind);
     final latest = state;
     if (latest is! TripDetailsLoaded) return;
     await result.fold(
@@ -58,7 +76,9 @@ class TripDetailsCubit extends Cubit<TripDetailsState> {
         ),
       ),
       (departed) async {
-        await _otpStore.saveOtp(tripId, departed.otpCode);
+        if (!_isTransfer) {
+          await _otpStore.saveOtp(tripId, departed.otpCode);
+        }
         emit(
           latest.copyWith(
             trip: departed.trip,
@@ -72,6 +92,9 @@ class TripDetailsCubit extends Cubit<TripDetailsState> {
   }
 
   Future<void> arrive({required String code}) async {
+    // A transfer trip is completed by the destination warehouse
+    // keeper confirming the code — never by the driver himself.
+    if (_isTransfer) return;
     final current = state;
     if (current is! TripDetailsLoaded || current.submitting) return;
     emit(current.copyWith(submitting: true, clearActionError: true));
@@ -112,13 +135,13 @@ class TripDetailsCubit extends Cubit<TripDetailsState> {
     final raw = (codeError != null && codeError.isNotEmpty)
         ? codeError.first
         : (statusError != null && statusError.isNotEmpty)
-            ? statusError.first
-            : message;
+        ? statusError.first
+        : message;
     return switch (raw) {
       'Only a scheduled trip can depart.' =>
         'لا يمكن بدء الرحلة: الرحلة ليست في حالة «مجدولة». حدّث الصفحة وحاول مجدداً.',
       'Only an in-progress trip can arrive.' =>
-        'لا يمكن إنهاء الرحلة: الرحلة ليست «في الطريق» حالياً. حدّث الصفحة وحاول مجدداً.',
+        'لا يمكن إنهاء الرحلة: الرحلة ليست «قيد الإنجاز» حالياً. حدّث الصفحة وحاول مجدداً.',
       'Verification code is invalid or expired.' =>
         'رمز الرحلة غير صحيح أو منتهٍ. تأكد من الرمز الذي حصلت عليه عند بدء الرحلة وحاول مجدداً.',
       'The code field is required.' =>

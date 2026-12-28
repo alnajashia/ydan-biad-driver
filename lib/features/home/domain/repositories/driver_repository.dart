@@ -7,18 +7,26 @@ import '../entities/vehicle.dart';
 /// The driver data contract: my trips, my vehicle(s) and the
 /// public branch reference data used to name trip routes.
 abstract interface class DriverRepository {
-  /// GET /driver/trips — only the signed-in driver's trips.
-  /// When [status] is given it is sent as the `status` filter.
+  /// Only the signed-in driver's trips: intercity trips merged
+  /// with the branch-to-branch transfer trips assigned to him
+  /// (1..n shipments, same-city allowed). When [status] is given
+  /// the merged list is filtered by it.
   Future<Result<List<DriverTrip>>> trips({TripStatus? status});
 
-  /// GET /driver/trips/{id} — own trip detail with its shipments
-  /// (another driver's trip answers 404 on the backend).
-  Future<Result<DriverTrip>> trip(int id);
+  /// Own trip detail with its shipments (another driver's trip
+  /// answers 404 on the backend). [kind] picks the entity — the
+  /// two tables' ids can collide.
+  Future<Result<DriverTrip>> trip(int id, {TripKind kind = TripKind.intercity});
 
-  /// POST /trips/{id}/depart — starts a scheduled trip; its
-  /// shipments move to `in_transit` on the server. Returns the
-  /// trip plus its ONE trip OTP (shown at both handovers).
-  Future<Result<DepartResult>> depart(int id);
+  /// Starts a scheduled trip; its shipments move to `in_transit`
+  /// on the server. Returns the trip plus its ONE code: shown to
+  /// the warehouse keeper at pickup and at receipt (intercity),
+  /// or given to the destination keeper who confirms receipt
+  /// (transfer).
+  Future<Result<DepartResult>> depart(
+    int id, {
+    TripKind kind = TripKind.intercity,
+  });
 
   /// POST /trips/{id}/arrive {code} — completes an in-progress
   /// trip; its shipments move to `at_destination_branch`.

@@ -16,7 +16,7 @@ import '../widgets/home_chrome.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onOpenTripDetails});
 
-  final ValueChanged<int> onOpenTripDetails;
+  final ValueChanged<DriverTrip> onOpenTripDetails;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -217,9 +217,15 @@ class _HomeScreenState extends State<HomeScreen> {
         else
           _NextTripCard(
             trip: next,
-            fromName: state.branches.nameOf(next.sourceBranchId),
-            toName: state.branches.nameOf(next.destinationBranchId),
-            onTap: () => widget.onOpenTripDetails(next.id),
+            fromName: state.branches.nameOf(
+              next.sourceBranchId,
+              fallback: next.sourceBranchName,
+            ),
+            toName: state.branches.nameOf(
+              next.destinationBranchId,
+              fallback: next.destinationBranchName,
+            ),
+            onTap: () => widget.onOpenTripDetails(next),
           ),
         const SizedBox(height: AppSpacing.md),
         if (next != null)
@@ -243,9 +249,15 @@ class _HomeScreenState extends State<HomeScreen> {
           for (final task in state.orderedTasks) ...[
             _TaskRow(
               trip: task,
-              fromName: state.branches.nameOf(task.sourceBranchId),
-              toName: state.branches.nameOf(task.destinationBranchId),
-              onTap: () => widget.onOpenTripDetails(task.id),
+              fromName: state.branches.nameOf(
+                task.sourceBranchId,
+                fallback: task.sourceBranchName,
+              ),
+              toName: state.branches.nameOf(
+                task.destinationBranchId,
+                fallback: task.destinationBranchName,
+              ),
+              onTap: () => widget.onOpenTripDetails(task),
             ),
             const SizedBox(height: AppSpacing.md),
           ],
@@ -295,7 +307,7 @@ class _TaskRow extends StatelessWidget {
           RouteRow(fromCity: fromName, toCity: toName),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'عدد الشحنات: ${trip.shipmentsCount} • الوزن: ${trip.weightText}',
+            'عدد الشحنات: ${trip.shipmentsText} • الوزن: ${trip.weightText}',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

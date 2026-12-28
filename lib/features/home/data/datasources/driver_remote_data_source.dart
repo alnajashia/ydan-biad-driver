@@ -12,30 +12,82 @@ class DriverRemoteDataSource {
   const DriverRemoteDataSource(this._client);
   final ApiClient _client;
 
-  /// GET /driver/trips — a paginated `TripResource` collection.
-  /// The app loads a single wide page (per_page=100) and filters
-  /// by status locally for the trips tabs.
+  /// The driver's trips from BOTH entities: intercity trips
+  /// (GET /driver/trips, one wide page) merged with the flexible
+  /// branch-to-branch transfer trips assigned to him
+  /// (GET /driver/transfer-trips — 1..n shipments, same-city
+  /// allowed), newest first. The tabs filter by status locally.
+  ///
+  /// A 404 from the transfer endpoint means the backend does not
+  /// serve it yet — the intercity list still loads; any other
+  /// failure is surfaced, never swallowed.
   Future<List<DriverTrip>> trips() async {
     final response = await _client.get(
       ApiEndpoints.driverTrips,
       queryParameters: {'per_page': 100},
     );
-    return PaginatedResponse.fromJson(
+    final intercity = PaginatedResponse.fromJson(
       _asMap(response),
       DriverTrip.fromJson,
     ).items;
+    final transfers = await _transferTrips();
+    final all = [...transfers, ...intercity];
+    all.sort((a, b) {
+      final aDate = a.createdAt, bDate = b.createdAt;
+      if (aDate == null || bDate == null) return 0;
+      return bDate.compareTo(aDate);
+    });
+    return all;
   }
 
-  /// GET /driver/trips/{id} → `{"trip": {...}}`.
-  Future<DriverTrip> trip(int id) async {
-    final response = await _client.get(ApiEndpoints.driverTripById(id));
+  /// GET /driver/transfer-trips → `{"data": [...], "count": n}`
+  /// (active trips only; the transfer code rides along while a
+  /// trip is «قيد الإنجاز»).
+  Future<List<DriverTrip>> _transferTrips() async {
+    final Object? response;
+    try {
+      response = await _client.get(ApiEndpoints.driverTransferTrips);
+    } on NotFoundException {
+      return const [];
+    }
+    final raw = _asMap(response)['data'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => DriverTrip.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  /// GET /driver/trips/{id} → `{"trip": {...}}`, or for a transfer
+  /// trip GET /driver/transfer-trips/{id} → `{"transfer_trip": {...}}`.
+  Future<DriverTrip> trip(int id, {TripKind kind = TripKind.intercity}) async {
+    final response = await _client.get(
+      kind == TripKind.branchTransfer
+          ? ApiEndpoints.driverTransferTripById(id)
+          : ApiEndpoints.driverTripById(id),
+    );
     return DriverTrip.fromJson(_tripOf(response));
   }
 
-  /// POST /trips/{id}/depart → `{"trip": {...}, "otp_code": "123456"}`.
-  /// The OTP is the trip's ONE code: the driver shows it at the
-  /// source handover and again at the destination receipt.
-  Future<DepartResult> depart(int id) async {
+  /// Starts a scheduled intercity trip: POST /trips/{id}/depart →
+  /// `{"trip": {...}, "otp_code": "123456"}` — the ONE code shown
+  /// to the warehouse keeper at pickup and again at receipt.
+  /// Transfer trips have no driver start: the source keeper's
+  /// handover starts them and issues the transfer code.
+  Future<DepartResult> depart(
+    int id, {
+    TripKind kind = TripKind.intercity,
+  }) async {
+    if (kind == TripKind.branchTransfer) {
+      throw ServerException(
+        const ErrorModel(
+          statusCode: 0,
+          message:
+              'هذه الرحلة تبدأ بتسليم أمين مخزن فرع المصدر للشحنات، '
+              'حدّث الحالة بعد الاستلام منه.',
+        ),
+      );
+    }
     final response = await _client.post(ApiEndpoints.tripDepart(id));
     return DepartResult.fromJson(_asMap(response));
   }
@@ -81,7 +133,7 @@ class DriverRemoteDataSource {
 
   Map<String, dynamic> _tripOf(Object? response) {
     final map = _asMap(response);
-    final trip = map['trip'];
+    final trip = map['trip'] ?? map['transfer_trip'];
     if (trip is Map) return Map<String, dynamic>.from(trip);
     throw ServerException(
       const ErrorModel(statusCode: 0, message: 'حدث خطأ، حاول مجدداً.'),

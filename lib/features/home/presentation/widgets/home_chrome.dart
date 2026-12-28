@@ -171,20 +171,32 @@ class StatusChip extends StatelessWidget {
         color: background,
         borderRadius: AppRadius.borderPill,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 13, color: foreground),
-            const SizedBox(width: AppSpacing.xs),
-          ],
-          Text(
+      // A long label («في الطريق إلى فرع الوجهة») ellipsizes when
+      // the parent bounds the chip, instead of overflowing the row.
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final text = Text(
             label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: foreground,
-                ),
-          ),
-        ],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(color: foreground),
+          );
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 13, color: foreground),
+                const SizedBox(width: AppSpacing.xs),
+              ],
+              if (constraints.maxWidth.isFinite)
+                Flexible(child: text)
+              else
+                text,
+            ],
+          );
+        },
       ),
     );
   }

@@ -26,7 +26,65 @@ const List<BranchRef> kBranches = [
   BranchRef(id: 1, name: 'صنعاء', cityName: 'صنعاء'),
   BranchRef(id: 2, name: 'تعز', cityName: 'تعز'),
   BranchRef(id: 3, name: 'عمران', cityName: 'عمران'),
+  // A second branch inside Sanaa — same-city transfer trips run
+  // between branch 1 and branch 4.
+  BranchRef(id: 4, name: 'حدة', cityName: 'صنعاء'),
 ];
+
+/// A branch-to-branch transfer trip exactly as the backend's
+/// `BranchTransferTripResource` serializes it for the assigned
+/// driver (one shipment, same city, no vehicle by default).
+Map<String, dynamic> transferTripJson({
+  required int id,
+  required String number,
+  required String status,
+  int sourceBranchId = 1,
+  int destinationBranchId = 4,
+  int shipmentsCount = 1,
+  String? transferCode,
+}) {
+  return {
+    'id': id,
+    'trip_id': id,
+    'trip_number': number,
+    'kind': 'branch_transfer_trip',
+    'task_kind': 'branch_transfer_trip',
+    'status': status,
+    'assignee_type': 'driver',
+    'courier_user_id': null,
+    'driver_user_id': 7,
+    'vehicle_id': null,
+    'source_branch_id': sourceBranchId,
+    'destination_branch_id': destinationBranchId,
+    'source_branch': {'id': sourceBranchId, 'name': 'صنعاء'},
+    'destination_branch': {'id': destinationBranchId, 'name': 'حدة'},
+    'shipments_count': shipmentsCount,
+    'shipments': [
+      for (var i = 1; i <= shipmentsCount; i++)
+        {
+          'id': id * 100 + i,
+          'tracking_number': 'YB-${12600 + i}',
+          'status': switch (status) {
+            'scheduled' => 'at_source_branch',
+            'completed' => 'at_destination_branch',
+            _ => 'in_transit',
+          },
+          'total_weight': 2.5,
+          'is_same_city': true,
+        },
+    ],
+    'transfer_code': ?transferCode,
+    'started_at': status == 'scheduled'
+        ? null
+        : DateTime.now().toIso8601String(),
+    'completed_at': status == 'completed'
+        ? DateTime.now().toIso8601String()
+        : null,
+    'notes': null,
+    'created_at': DateTime.now().toIso8601String(),
+    'updated_at': DateTime.now().toIso8601String(),
+  };
+}
 
 /// A trip exactly as the backend's `TripResource` serializes it.
 Map<String, dynamic> tripJson({
@@ -210,8 +268,13 @@ class FakeDriverRepository implements DriverRepository {
   }
 
   @override
-  Future<Result<DriverTrip>> trip(int id) async {
-    final found = tripsData.where((t) => t.id == id).firstOrNull;
+  Future<Result<DriverTrip>> trip(
+    int id, {
+    TripKind kind = TripKind.intercity,
+  }) async {
+    final found = tripsData
+        .where((t) => t.id == id && t.kind == kind)
+        .firstOrNull;
     if (found == null) {
       return const ResultFailure(ServerFailure('العنصر المطلوب غير موجود.'));
     }
@@ -219,13 +282,19 @@ class FakeDriverRepository implements DriverRepository {
   }
 
   @override
-  Future<Result<DepartResult>> depart(int id) async {
+  Future<Result<DepartResult>> depart(
+    int id, {
+    TripKind kind = TripKind.intercity,
+  }) async {
     if (departFailure != null) return ResultFailure(departFailure!);
     departedIds.add(id);
     departOtpCodes[id] = kTripOtp;
+    final started = _transition(id, TripStatus.inProgress, kind: kind);
     return Success(
       DepartResult(
-        trip: _transition(id, TripStatus.inProgress),
+        trip: kind == TripKind.branchTransfer
+            ? started.copyWith(transferCode: kTripOtp)
+            : started,
         otpCode: kTripOtp,
       ),
     );
@@ -239,8 +308,12 @@ class FakeDriverRepository implements DriverRepository {
     return Success(_transition(id, TripStatus.completed));
   }
 
-  DriverTrip _transition(int id, TripStatus status) {
-    final index = tripsData.indexWhere((t) => t.id == id);
+  DriverTrip _transition(
+    int id,
+    TripStatus status, {
+    TripKind kind = TripKind.intercity,
+  }) {
+    final index = tripsData.indexWhere((t) => t.id == id && t.kind == kind);
     final updated = tripsData[index].copyWith(
       status: status,
       departedAt: status == TripStatus.inProgress ? DateTime.now() : null,

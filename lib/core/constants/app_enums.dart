@@ -58,7 +58,7 @@ enum UserStatus {
 /// (app/Features/Trips/Domain/Enums) with Arabic display labels.
 enum TripStatus {
   scheduled('scheduled', 'مجدولة'),
-  inProgress('in_progress', 'في الطريق'),
+  inProgress('in_progress', 'قيد الإنجاز'),
   completed('completed', 'مكتملة'),
   cancelled('cancelled', 'ملغاة');
 
