@@ -4,6 +4,7 @@ import '../../../core/network/api_client.dart';
 import 'data/datasources/driver_remote_data_source.dart';
 import 'data/datasources/trip_otp_store.dart';
 import 'data/repositories/driver_repository_impl.dart';
+import 'domain/entities/driver_trip.dart';
 import 'domain/repositories/driver_repository.dart';
 import 'presentation/cubit/trip_details_cubit.dart';
 import 'presentation/cubit/trips_cubit.dart';
@@ -23,7 +24,8 @@ void registerHomeDependencies(GetIt sl) {
   }
   sl.registerFactory(() => TripsCubit(sl()));
   sl.registerFactory(() => VehiclesCubit(sl()));
-  sl.registerFactoryParam<TripDetailsCubit, int, void>(
-    (tripId, _) => TripDetailsCubit(sl(), tripId, sl()),
+  sl.registerFactoryParam<TripDetailsCubit, int, TripKind>(
+    (tripId, kind) =>
+        TripDetailsCubit(sl(), tripId, sl(), kind: kind),
   );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../domain/entities/driver_trip.dart';
 import '../cubit/trips_cubit.dart';
 import '../cubit/vehicles_cubit.dart';
 import '../widgets/driver_bottom_nav.dart';
@@ -49,12 +50,13 @@ class _HomeShellView extends StatefulWidget {
 class _HomeShellViewState extends State<_HomeShellView> {
   late int _index = widget.initialIndex;
 
-  void _openTripDetails(int tripId) {
+  void _openTripDetails(DriverTrip trip) {
     final tripsCubit = context.read<TripsCubit>();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => TripDetailsScreen(
-          tripId: tripId,
+          tripId: trip.id,
+          kind: trip.kind,
           onTripChanged: tripsCubit.refresh,
         ),
       ),
@@ -99,9 +101,7 @@ class _ShipmentsTab extends StatelessWidget {
       body: BlocBuilder<TripsCubit, TripsState>(
         builder: (context, state) {
           return switch (state) {
-            TripsLoading() => const Center(
-              child: CircularProgressIndicator(),
-            ),
+            TripsLoading() => const Center(child: CircularProgressIndicator()),
             TripsError(:final message) => Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -116,8 +116,10 @@ class _ShipmentsTab extends StatelessWidget {
   }
 
   Widget _verificationFor(BuildContext context, TripsLoaded state) {
+    // Verification/depart is the intercity flow; a scheduled
+    // transfer trip starts with the source keeper's handover.
     final scheduled = state.trips
-        .where((trip) => trip.isScheduled)
+        .where((trip) => trip.isScheduled && !trip.isTransfer)
         .toList();
     if (scheduled.isEmpty) {
       return const Center(
@@ -132,8 +134,9 @@ class _ShipmentsTab extends StatelessWidget {
     }
     final trip = scheduled.first;
     return ShipmentVerificationBody(
-      key: ValueKey('verify-tab-${trip.id}'),
+      key: ValueKey('verify-tab-${trip.kind.name}-${trip.id}'),
       tripId: trip.id,
+      kind: trip.kind,
       tripNumber: trip.tripNumber,
       onDeparted: (_) => context.read<TripsCubit>().refresh(),
     );

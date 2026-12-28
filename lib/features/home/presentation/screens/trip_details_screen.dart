@@ -21,11 +21,15 @@ class TripDetailsScreen extends StatelessWidget {
   const TripDetailsScreen({
     super.key,
     required this.tripId,
+    this.kind = TripKind.intercity,
     this.cubit,
     this.onTripChanged,
   });
 
   final int tripId;
+
+  /// Which entity the trip belongs to (ids can collide).
+  final TripKind kind;
 
   /// Injectable for tests; defaults to the DI-registered cubit.
   final TripDetailsCubit? cubit;
@@ -37,7 +41,7 @@ class TripDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => cubit ?? sl<TripDetailsCubit>(param1: tripId)
+      create: (_) => cubit ?? sl<TripDetailsCubit>(param1: tripId, param2: kind)
         ..load(),
       child: _TripDetailsView(onTripChanged: onTripChanged),
     );
@@ -54,7 +58,8 @@ class _TripDetailsView extends StatelessWidget {
     // (or `null` when the driver backs out before departing).
     final otpCode = await Navigator.of(context).push<String?>(
       MaterialPageRoute<String?>(
-        builder: (_) => ShipmentVerificationScreen(tripId: trip.id),
+        builder: (_) =>
+            ShipmentVerificationScreen(tripId: trip.id, kind: trip.kind),
       ),
     );
     if (otpCode != null && context.mounted) {
@@ -167,12 +172,26 @@ class _TripDetailsView extends StatelessWidget {
                 const SizedBox(height: AppSpacing.lg),
                 _DetailRow(
                   label: 'المصدر',
-                  value: state.branches.nameOf(trip.sourceBranchId),
+                  value: state.branches.nameOf(
+                    trip.sourceBranchId,
+                    fallback: trip.sourceBranchName,
+                  ),
                 ),
                 _DetailRow(
                   label: 'الوجهة',
-                  value: state.branches.nameOf(trip.destinationBranchId),
+                  value: state.branches.nameOf(
+                    trip.destinationBranchId,
+                    fallback: trip.destinationBranchName,
+                  ),
                 ),
+                if (state.branches.sameCity(
+                  trip.sourceBranchId,
+                  trip.destinationBranchId,
+                ))
+                  const _DetailRow(
+                    label: 'نوع النقل',
+                    value: 'بين فرعين داخل نفس المدينة',
+                  ),
                 _DetailRow(label: 'عدد الشحنات', value: trip.shipmentsText),
                 _DetailRow(label: 'إجمالي الوزن', value: trip.weightText),
                 if (trip.vehicleId != null)
@@ -193,6 +212,40 @@ class _TripDetailsView extends StatelessWidget {
               ],
             ),
           ),
+          if (trip.isScheduled && trip.isTransfer) ...[
+            const SizedBox(height: AppSpacing.xl),
+            HomeCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.hourglass_top_outlined,
+                        size: 22,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          'بانتظار تسليم الشحنات من أمين مخزن فرع المصدر',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  const Text(
+                    'توجّه إلى أمين مخزن فرع المصدر لاستلام الشحنات. '
+                    'بعد تسليمه ستظهر هنا حالة «قيد الإنجاز» ورمز '
+                    'التسليم الذي تعطيه لأمين مخزن فرع الوجهة.',
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (trip.isInProgress && state.tripOtp != null) ...[
             const SizedBox(height: AppSpacing.xl),
             HomeCard(
@@ -209,7 +262,9 @@ class _TripDetailsView extends StatelessWidget {
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
-                          'بانتظار تسليم الشحنات من موظف الفرع',
+                          trip.isTransfer
+                              ? 'قيد الإنجاز — بانتظار تأكيد أمين مخزن فرع الوجهة'
+                              : 'بانتظار تسليم الشحنات من أمين مخزن فرع المصدر',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
@@ -218,9 +273,14 @@ class _TripDetailsView extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  const Text(
-                    'اعرض هذا الرمز على موظف الفرع / أمين المخزن '
-                    'ليتحقق منه من جهته ويسلّمك الشحنات.',
+                  Text(
+                    trip.isTransfer
+                        ? 'سلّم الشحنات لأمين مخزن فرع الوجهة واعرض عليه '
+                              'هذا الرمز ليؤكد الاستلام. تبقى الرحلة '
+                              '«قيد الإنجاز» حتى يؤكد الاستلام.'
+                        : 'اعرض هذا الرمز على أمين مخزن فرع المصدر '
+                              'ليتحقق منه ويسلّمك الشحنات، وستعطي نفس '
+                              'الرمز لأمين مخزن فرع الوجهة عند التسليم.',
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Center(
@@ -237,7 +297,9 @@ class _TripDetailsView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  const Center(child: Text('رمز الرحلة')),
+                  Center(
+                    child: Text(trip.isTransfer ? 'رمز التسليم' : 'رمز الرحلة'),
+                  ),
                 ],
               ),
             ),
@@ -276,7 +338,30 @@ class _TripDetailsView extends StatelessWidget {
             ),
           ],
           const SizedBox(height: AppSpacing.xl),
-          if (trip.isScheduled)
+          if (trip.isScheduled && trip.isTransfer)
+            Column(
+              children: [
+                AppButton.turquoise(
+                  label: 'تحديث الحالة',
+                  height: 48,
+                  isLoading: state.submitting,
+                  showBusySpinner: false,
+                  onPressed: state.submitting
+                      ? null
+                      : () {
+                          onTripChanged?.call();
+                          context.read<TripDetailsCubit>().load();
+                        },
+                ),
+                const SizedBox(height: AppSpacing.md),
+                AppButton.secondary(
+                  label: 'رجوع',
+                  height: 48,
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ],
+            )
+          else if (trip.isScheduled)
             Row(
               children: [
                 Expanded(
@@ -297,6 +382,32 @@ class _TripDetailsView extends StatelessWidget {
                     height: 48,
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
+                ),
+              ],
+            )
+          else if (trip.isInProgress && trip.isTransfer)
+            // No self-arrive: the destination warehouse keeper
+            // confirms receipt with the code; the driver refreshes
+            // to see the trip complete once he does.
+            Column(
+              children: [
+                AppButton.turquoise(
+                  label: 'تحديث الحالة',
+                  height: 48,
+                  isLoading: state.submitting,
+                  showBusySpinner: false,
+                  onPressed: state.submitting
+                      ? null
+                      : () {
+                          onTripChanged?.call();
+                          context.read<TripDetailsCubit>().load();
+                        },
+                ),
+                const SizedBox(height: AppSpacing.md),
+                AppButton.secondary(
+                  label: 'رجوع',
+                  height: 48,
+                  onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ],
             )
@@ -389,18 +500,24 @@ class _ShipmentRow extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: Text(
-              shipment.trackingNumber,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  shipment.trackingNumber,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(shipment.weightText, style: theme.textTheme.bodyMedium),
+                if (shipment.status != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  StatusChip(label: shipment.status!.label),
+                ],
+              ],
             ),
           ),
-          Text(shipment.weightText, style: theme.textTheme.bodyMedium),
-          if (shipment.status != null) ...[
-            const SizedBox(width: AppSpacing.sm),
-            StatusChip(label: shipment.status!.label),
-          ],
         ],
       ),
     );

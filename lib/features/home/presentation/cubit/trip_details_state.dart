@@ -53,8 +53,9 @@ class TripDetailsLoaded extends TripDetailsState {
   final String? storedOtpCode;
 
   /// The code the driver currently holds for this trip, if any:
-  /// the one just issued, otherwise the stored one.
-  String? get tripOtp => departedOtpCode ?? storedOtpCode;
+  /// the one just issued, the transfer code the backend exposes
+  /// while the trip is «قيد الإنجاز», otherwise the stored OTP.
+  String? get tripOtp => departedOtpCode ?? trip.transferCode ?? storedOtpCode;
 
   TripDetailsLoaded copyWith({
     DriverTrip? trip,

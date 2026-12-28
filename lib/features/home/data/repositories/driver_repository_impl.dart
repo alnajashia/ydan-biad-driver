@@ -26,11 +26,16 @@ class DriverRepositoryImpl implements DriverRepository {
   }
 
   @override
-  Future<Result<DriverTrip>> trip(int id) => _guard(() => _remote.trip(id));
+  Future<Result<DriverTrip>> trip(
+    int id, {
+    TripKind kind = TripKind.intercity,
+  }) => _guard(() => _remote.trip(id, kind: kind));
 
   @override
-  Future<Result<DepartResult>> depart(int id) =>
-      _guard(() => _remote.depart(id));
+  Future<Result<DepartResult>> depart(
+    int id, {
+    TripKind kind = TripKind.intercity,
+  }) => _guard(() => _remote.depart(id, kind: kind));
 
   @override
   Future<Result<DriverTrip>> arrive(int id, {required String code}) =>

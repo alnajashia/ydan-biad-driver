@@ -217,7 +217,7 @@ void main() {
       expect(find.text('رمز الرحلة'), findsOneWidget);
       expect(find.text(kTripOtp), findsOneWidget);
       expect(
-        find.text('اعرض هذا الرمز على موظف الفرع / أمين المخزن'),
+        find.text('اعرض هذا الرمز على أمين مخزن فرع المصدر'),
         findsOneWidget,
       );
       expect(find.text('إنهاء'), findsOneWidget);
@@ -272,7 +272,7 @@ void main() {
       ];
       await pump(tester, const TripDetailsScreen(tripId: 2));
 
-      expect(find.text('في الطريق'), findsWidgets);
+      expect(find.text('قيد الإنجاز'), findsWidgets);
       await tester.tap(find.text('إنهاء الرحلة / الوصول'));
       await tester.pumpAndSettle();
       // The confirm dialog asks for the trip OTP; no stored code
@@ -308,7 +308,7 @@ void main() {
       // The in-progress details show the «waiting for handover»
       // state with the code the driver shows at the branch.
       expect(
-        find.text('بانتظار تسليم الشحنات من موظف الفرع'),
+        find.text('بانتظار تسليم الشحنات من أمين مخزن فرع المصدر'),
         findsOneWidget,
       );
       expect(find.text(kTripOtp), findsOneWidget);
