@@ -98,8 +98,9 @@ class TripShipment extends Equatable {
       totalWeight: serverWeight ?? _sumParcelWeights(parcels),
       status: ShipmentStatus.fromValue(json['status']?.toString()),
       parcels: parcels,
+      // Zero is unknown, never a fabricated «0 طرد».
       parcelsCount:
-          Formatters.integer(json['parcels_count']) ??
+          _positiveCount(json['parcels_count']) ??
           (parcels == null || parcels.isEmpty ? null : parcels.length),
     );
   }
@@ -209,7 +210,6 @@ class DriverTrip extends Equatable {
   final String? sourceBranchName;
   final String? destinationBranchName;
 
-
   /// Vehicle identity/capacity as carried by the trip resource
   /// (flat `vehicle_plate`/`vehicle_model`/`vehicle_capacity_kg`
   /// or the nested `vehicle` object). Capacity is null when
@@ -271,7 +271,23 @@ class DriverTrip extends Equatable {
     updatedAt: updatedAt,
   );
 
-  String get displayCode => tripNumber;
+  /// Trip number for display — never the database id, and
+  /// plain Arabic while the backend has not issued one.
+  String get displayCode => tripNumber.trim().isNotEmpty
+      ? tripNumber.trim()
+      : 'رقم الرحلة غير متوفر بعد';
+
+  /// Total weight with the labelled partial sum while some
+  /// shipments are still unweighed — never silent, never a
+  /// partial sum dressed as the total.
+  String get weightLabel {
+    if (totalWeight != null) return weightText;
+    final known = knownWeight;
+    if (known != null && known > 0 && (unweighedShipmentsCount ?? 0) > 0) {
+      return 'لم يوزن بعد (المعروف حتى الآن ${Formatters.weightKg(known)})';
+    }
+    return weightText;
+  }
 
   /// «شحنة واحدة» / «شحنتان» / «3 شحنة» — a one-shipment transfer
   /// trip reads naturally, never «1 شحنة».
@@ -313,10 +329,15 @@ class DriverTrip extends Equatable {
     final parsedCount = Formatters.integer(json['shipments_count']);
     // Unknown stays unknown: a missing count with no loaded rows
     // is never fabricated as «0 شحنة» (Ahmed, 2026-12-28).
+    // Cancelled shipments are not carried: a count derived
+    // from loaded rows excludes them, like the weight does.
+    final carriedCount = shipments
+        ?.where((e) => e.status != ShipmentStatus.cancelled)
+        .length;
     final shipmentsCount = (parsedCount == null || parsedCount < 0)
-        ? shipments?.length
+        ? carriedCount
         : (parsedCount == 0 && shipments != null && shipments.isNotEmpty
-              ? shipments.length
+              ? carriedCount
               : parsedCount);
     final weighedCount = Formatters.integer(json['weighed_shipments_count']);
     final unweighedCount = Formatters.integer(
@@ -413,7 +434,9 @@ class DriverTrip extends Equatable {
     if (serverTotal != null) return serverTotal;
     // No rows and no server total: the known sum is the total
     // only when the backend says nothing is left unweighed.
-    if (knownWeight != null && (shipmentsCount ?? 0) > 0 && unweighedCount == 0) {
+    if (knownWeight != null &&
+        (shipmentsCount ?? 0) > 0 &&
+        unweighedCount == 0) {
       return knownWeight;
     }
     return null;
@@ -475,6 +498,11 @@ class DriverTrip extends Equatable {
 /// /driver/transfer-trips/{id}/start → the trip carries
 /// `transfer_code`, given to the destination branch's warehouse
 /// keeper, who confirms receipt.
+int? _positiveCount(Object? value) {
+  final count = Formatters.integer(value);
+  return count == null || count <= 0 ? null : count;
+}
+
 class DepartResult extends Equatable {
   const DepartResult({required this.trip, required this.otpCode});
 

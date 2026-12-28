@@ -12,10 +12,23 @@ import '../widgets/home_chrome.dart';
 /// «سجل الرحلات» — the driver's trips from GET /driver/trips,
 /// filterable by status: the active/upcoming trips first, then
 /// the completed history, as in the approved design.
-class TripsScreen extends StatelessWidget {
+class TripsScreen extends StatefulWidget {
   const TripsScreen({super.key, required this.onOpenTripDetails});
 
   final ValueChanged<DriverTrip> onOpenTripDetails;
+
+  @override
+  State<TripsScreen> createState() => _TripsScreenState();
+}
+
+class _TripsScreenState extends State<TripsScreen> {
+  final _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,18 +79,43 @@ class TripsScreen extends StatelessWidget {
           vertical: AppSpacing.md,
         ),
         children: [
+          TextField(
+            controller: _searchCtrl,
+            decoration: InputDecoration(
+              hintText: 'ابحث برقم الرحلة أو الفرع أو رقم الشحنة',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: state.query.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.clear),
+                      tooltip: 'مسح البحث',
+                      onPressed: () {
+                        _searchCtrl.clear();
+                        context.read<TripsCubit>().setQuery('');
+                      },
+                    ),
+            ),
+            onChanged: (v) => context.read<TripsCubit>().setQuery(v),
+          ),
+          const SizedBox(height: AppSpacing.md),
           _FilterChips(
             selected: state.filter,
+            counts: {
+              for (final status in <TripStatus?>[null, ...TripStatus.values])
+                status: state.countFor(status),
+            },
             onSelected: (status) =>
                 context.read<TripsCubit>().setFilter(status),
           ),
           const SizedBox(height: AppSpacing.lg),
           if (visible.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: AppSpacing.xxl),
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xxl),
               child: AppEmptyView(
                 icon: Icons.route_outlined,
-                message: 'لا توجد رحلات مطابقة',
+                message: state.query.trim().isEmpty
+                    ? 'لا توجد رحلات مطابقة'
+                    : 'لا توجد نتائج مطابقة لبحثك',
               ),
             )
           else ...[
@@ -105,7 +143,7 @@ class TripsScreen extends StatelessWidget {
                     trip.sourceBranchId,
                     trip.destinationBranchId,
                   ),
-                  onTap: () => onOpenTripDetails(trip),
+                  onTap: () => widget.onOpenTripDetails(trip),
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
@@ -136,7 +174,7 @@ class TripsScreen extends StatelessWidget {
                           completed[i].destinationBranchId,
                           fallback: completed[i].destinationBranchName,
                         ),
-                        onTap: () => onOpenTripDetails(completed[i]),
+                        onTap: () => widget.onOpenTripDetails(completed[i]),
                       ),
                     ],
                   ],
@@ -169,7 +207,7 @@ class TripsScreen extends StatelessWidget {
                           cancelled[i].destinationBranchId,
                           fallback: cancelled[i].destinationBranchName,
                         ),
-                        onTap: () => onOpenTripDetails(cancelled[i]),
+                        onTap: () => widget.onOpenTripDetails(cancelled[i]),
                         chipLabel: 'ملغاة',
                       ),
                     ],
@@ -185,9 +223,14 @@ class TripsScreen extends StatelessWidget {
 }
 
 class _FilterChips extends StatelessWidget {
-  const _FilterChips({required this.selected, required this.onSelected});
+  const _FilterChips({
+    required this.selected,
+    required this.counts,
+    required this.onSelected,
+  });
 
   final TripStatus? selected;
+  final Map<TripStatus?, int> counts;
   final ValueChanged<TripStatus?> onSelected;
 
   @override
@@ -196,11 +239,9 @@ class _FilterChips extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          _chip(null, 'الكل'),
-          _chip(TripStatus.scheduled, TripStatus.scheduled.label),
-          _chip(TripStatus.inProgress, TripStatus.inProgress.label),
-          _chip(TripStatus.completed, TripStatus.completed.label),
-          _chip(TripStatus.cancelled, TripStatus.cancelled.label),
+          _chip(null, 'الكل (${counts[null] ?? 0})'),
+          for (final status in TripStatus.values)
+            _chip(status, '${status.label} (${counts[status] ?? 0})'),
         ],
       ),
     );
@@ -289,7 +330,7 @@ class _ActiveTripCard extends StatelessWidget {
                   children: [
                     InfoBox(label: 'الشحنات', value: trip.shipmentsText),
                     const SizedBox(height: AppSpacing.sm),
-                    InfoBox(label: 'إجمالي الوزن', value: trip.weightText),
+                    InfoBox(label: 'إجمالي الوزن', value: trip.weightLabel),
                   ],
                 ),
               ),
@@ -377,7 +418,7 @@ class _CompletedTripRow extends StatelessWidget {
                   // shipment count + weight as active trips
                   // («لم يوزن بعد» when it was never weighed).
                   Text(
-                    '${trip.shipmentsText} • الوزن: ${trip.weightText}',
+                    '${trip.shipmentsText} • الوزن: ${trip.weightLabel}',
                     style: theme.textTheme.bodyMedium,
                   ),
                 ],

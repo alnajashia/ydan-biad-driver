@@ -24,6 +24,7 @@ class TripsLoaded extends TripsState {
     required this.trips,
     required this.branches,
     this.filter,
+    this.query = '',
   });
 
   /// All of the driver's trips, newest first (server order).
@@ -33,9 +34,37 @@ class TripsLoaded extends TripsState {
   /// Status filter chosen on «رحلاتي» — `null` shows everything.
   final TripStatus? filter;
 
-  List<DriverTrip> get visibleTrips => filter == null
-      ? trips
-      : trips.where((trip) => trip.status == filter).toList();
+  /// Search text on «رحلاتي» (trip number, branch, shipment
+  /// tracking number); empty shows everything.
+  final String query;
+
+  bool matchesQuery(DriverTrip trip) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return [
+      trip.tripNumber,
+      trip.sourceBranchName ?? '',
+      trip.destinationBranchName ?? '',
+      branches.nameOf(trip.sourceBranchId, fallback: trip.sourceBranchName),
+      branches.nameOf(
+        trip.destinationBranchId,
+        fallback: trip.destinationBranchName,
+      ),
+      for (final s in trip.shipments ?? const <TripShipment>[])
+        s.trackingNumber,
+    ].any((v) => v.toLowerCase().contains(q));
+  }
+
+  List<DriverTrip> get visibleTrips => trips
+      .where((trip) => filter == null || trip.status == filter)
+      .where(matchesQuery)
+      .toList();
+
+  /// Count for a filter chip, within the current search.
+  int countFor(TripStatus? status) => trips
+      .where((trip) => status == null || trip.status == status)
+      .where(matchesQuery)
+      .length;
 
   /// The trip to feature as «الرحلة القادمة»: an in-progress trip
   /// first, then the earliest scheduled one.
@@ -85,12 +114,16 @@ class TripsLoaded extends TripsState {
 
   int get totalTrips => trips.length;
 
-  TripsLoaded copyWith({TripStatus? filter, bool clearFilter = false}) =>
-      TripsLoaded(
-        trips: trips,
-        branches: branches,
-        filter: clearFilter ? null : (filter ?? this.filter),
-      );
+  TripsLoaded copyWith({
+    TripStatus? filter,
+    bool clearFilter = false,
+    String? query,
+  }) => TripsLoaded(
+    trips: trips,
+    branches: branches,
+    filter: clearFilter ? null : (filter ?? this.filter),
+    query: query ?? this.query,
+  );
 
   static bool _isThisWeek(DateTime? date) {
     if (date == null) return false;
@@ -105,5 +138,5 @@ class TripsLoaded extends TripsState {
   }
 
   @override
-  List<Object?> get props => [trips, branches.byId, filter];
+  List<Object?> get props => [trips, branches.byId, filter, query];
 }
