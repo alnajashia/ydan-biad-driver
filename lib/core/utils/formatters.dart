@@ -64,6 +64,43 @@ abstract final class Formatters {
   static String weightText(double? value) =>
       value == null || value <= 0 ? 'لم يوزن بعد' : weightKg(value);
 
+  /// Arabic count label: 1 singular («شحنة واحدة»), 2 dual
+  /// («شحنتان»), 0 and 3+ numeral + plural («3 شحنات»). [many],
+  /// when given, is the 11+ form («11 دقيقة») for units whose
+  /// established usage keeps the singular there (time waits).
+  /// Callers embedding the label as a sentence object pass the
+  /// accusative forms («طردين» after «تم استلام»).
+  static String arabicCount(
+    int count, {
+    required String one,
+    required String two,
+    required String plural,
+    String? many,
+  }) => switch (count) {
+    1 => one,
+    2 => two,
+    >= 11 when many != null => '$count $many',
+    _ => '$count $plural',
+  };
+
+  static String shipments(int count) =>
+      arabicCount(count, one: 'شحنة واحدة', two: 'شحنتان', plural: 'شحنات');
+
+  static String tasks(int count) =>
+      arabicCount(count, one: 'مهمة واحدة', two: 'مهمتان', plural: 'مهام');
+
+  static String parcels(int count) =>
+      arabicCount(count, one: 'طرد واحد', two: 'طردان', plural: 'طرود');
+
+  static String trips(int count) =>
+      arabicCount(count, one: 'رحلة واحدة', two: 'رحلتان', plural: 'رحلات');
+
+  static String notifications(int count) =>
+      arabicCount(count, one: 'إشعار واحد', two: 'إشعاران', plural: 'إشعارات');
+
+  static String vehicles(int count) =>
+      arabicCount(count, one: 'مركبة واحدة', two: 'مركبتان', plural: 'مركبات');
+
   /// ISO-8601 / `yyyy-MM-dd HH:mm:ss` -> `28/11/2026`
   static String date(String? iso) {
     if (iso == null || iso.isEmpty) return '';

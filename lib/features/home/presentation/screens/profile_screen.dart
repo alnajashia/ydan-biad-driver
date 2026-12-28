@@ -133,13 +133,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     label: 'المركبات المسجلة',
                     value: vehiclesCount == null
                         ? null
-                        : '$vehiclesCount مركبات',
+                        : Formatters.vehicles(vehiclesCount),
                     onTap: widget.onOpenVehicles,
                   ),
                   const Divider(height: 1),
                   _ProfileRow(
                     label: 'إجمالي الرحلات',
-                    value: totalTrips == null ? null : '$totalTrips رحلة',
+                    value: totalTrips == null
+                        ? null
+                        : Formatters.trips(totalTrips),
                   ),
                 ],
               ),

@@ -176,7 +176,7 @@ void main() {
       expect(find.text('تفاصيل الرحلة'), findsWidgets);
       expect(find.text('صنعاء'), findsOneWidget);
       expect(find.text('تعز'), findsOneWidget);
-      expect(find.text('3 شحنة'), findsWidgets);
+      expect(find.text('3 شحنات'), findsWidgets);
       expect(find.text('YB-12501'), findsOneWidget);
 
       await tester.scrollUntilVisible(

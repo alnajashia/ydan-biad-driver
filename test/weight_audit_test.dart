@@ -239,7 +239,7 @@ void main() {
         tripJson(id: 14, number: 'TRP-14', status: 'completed')
           ..['total_weight'] = '6.85',
       );
-      expect(done.shipmentsText, '3 شحنة');
+      expect(done.shipmentsText, '3 شحنات');
       expect(done.weightText, '6.85 كجم');
 
       final cancelled = DriverTrip.fromJson(
