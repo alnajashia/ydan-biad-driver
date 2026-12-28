@@ -195,18 +195,19 @@ class _TripDetailsView extends StatelessWidget {
                   ),
                 _DetailRow(label: 'عدد الشحنات', value: trip.shipmentsText),
                 _DetailRow(label: 'إجمالي الوزن', value: trip.weightText),
-                if (trip.vehicleId != null ||
-                    trip.vehicleModel != null ||
-                    trip.vehiclePlate != null) ...[
+                if (trip.vehicleModel != null ||
+                    trip.vehiclePlate != null ||
+                    trip.vehicleCapacityKg != null) ...[
                   _DetailRow(
                     label: 'المركبة',
                     value: trip.vehicleModel ?? 'مركبة مسجلة',
                   ),
-                  if (trip.vehiclePlate != null)
-                    _DetailRow(
-                      label: 'لوحة المركبة',
-                      value: trip.vehiclePlate!,
-                    ),
+                  // The number entered for the vehicle (its plate),
+                  // never the database id (Ahmed, 2026-12-28).
+                  _DetailRow(
+                    label: 'رقم المركبة',
+                    value: trip.vehiclePlate ?? 'غير مسجل',
+                  ),
                   _DetailRow(
                     label: 'الحمولة القصوى',
                     value: trip.vehicleCapacityText,

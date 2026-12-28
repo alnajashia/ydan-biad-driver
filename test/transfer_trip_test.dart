@@ -154,7 +154,7 @@ void main() {
       expect(trip.shipmentsCount, 1);
       expect(trip.shipmentsText, 'شحنة واحدة');
       expect(trip.shipments, hasLength(1));
-      expect(trip.vehicleId, isNull);
+      expect(trip.vehiclePlate, isNull);
       expect(trip.transferCode, kTripOtp);
       expect(trip.status, TripStatus.inProgress);
       expect(trip.status.label, 'قيد الإنجاز');

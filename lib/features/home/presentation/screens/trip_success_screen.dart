@@ -127,7 +127,7 @@ class TripSuccessScreen extends StatelessWidget {
                     Expanded(
                       child: _TotalBox(
                         label: 'عدد الشحنات',
-                        value: '${trip.shipmentsCount}',
+                        value: trip.shipmentsText,
                       ),
                     ),
                   ],
