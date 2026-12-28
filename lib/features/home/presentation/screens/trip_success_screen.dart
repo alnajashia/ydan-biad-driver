@@ -55,12 +55,6 @@ class TripSuccessScreen extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                kind.subtitle(trip),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge,
-              ),
               if (kind == TripSuccessKind.departed && otpCode != null) ...[
                 const SizedBox(height: AppSpacing.xxl),
                 HomeCard(
@@ -95,20 +89,14 @@ class TripSuccessScreen extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        trip.isTransfer
-                            ? 'عند تسليم الشحنات أعطِ هذا الرمز لأمين '
-                                  'مخزن فرع الوجهة ليؤكد الاستلام. تبقى '
-                                  'الرحلة «قيد الإنجاز» حتى يؤكد، وتجد '
-                                  'الرمز أيضاً في تفاصيل الرحلة.'
-                            : 'ستعطي نفس الرمز عند استلام الشحنات من '
-                                  'أمين مخزن فرع المصدر وعند تسليمها '
-                                  'لأمين مخزن فرع الوجهة. تجده أيضاً في '
-                                  'الإشعارات.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium,
-                      ),
+                      if (trip.isTransfer) ...[
+                        const SizedBox(height: AppSpacing.xxs),
+                        Text(
+                          'تبقى الرحلة «قيد الإنجاز» حتى يؤكد الاستلام.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -186,13 +174,5 @@ enum TripSuccessKind {
   String get title => switch (this) {
     TripSuccessKind.departed => 'بدأت الرحلة بنجاح',
     TripSuccessKind.arrived => 'اكتملت الرحلة بنجاح',
-  };
-
-  String subtitle(DriverTrip trip) => switch (this) {
-    TripSuccessKind.departed =>
-      'تم استلام ${trip.shipmentsText} من أمين مخزن فرع المصدر، '
-          'والرحلة ${trip.tripNumber} قيد الإنجاز الآن.',
-    TripSuccessKind.arrived =>
-      'تم تسليم ${trip.shipmentsText} لأمين مخزن فرع الوجهة بنجاح.',
   };
 }

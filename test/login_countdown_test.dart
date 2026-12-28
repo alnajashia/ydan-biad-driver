@@ -142,7 +142,9 @@ void main() {
           ),
         ),
       );
-      expect(failure.message, _rateLimitMessage);
+      // The app re-words the wait itself (correct Arabic plural
+      // for the real seconds); the seconds ride along unchanged.
+      expect(failure.message, ErrorMessages.tooManyRequestsAfter(3));
       expect(failure.retryAfterSeconds, 3);
 
       // English backend text never reaches the Arabic UI, but
@@ -157,7 +159,7 @@ void main() {
           ),
         ),
       );
-      expect(english.message, ErrorMessages.tooManyRequests);
+      expect(english.message, ErrorMessages.tooManyRequestsAfter(9));
       expect(english.retryAfterSeconds, 9);
     });
   });

@@ -90,14 +90,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        'أدخل بيانات حساب السائق للمتابعة',
-                        textAlign: TextAlign.center,
-                        style: context.textTheme.bodyMedium?.copyWith(
-                          color: context.colors.onSurfaceVariant,
-                        ),
-                      ),
                       const SizedBox(height: AppSpacing.xxl),
                       AppTextField(
                         label: 'رقم الهاتف',

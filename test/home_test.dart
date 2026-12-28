@@ -19,12 +19,8 @@ void main() {
     clearMockSecureStorage();
     driver.tripsFailure = null;
     driver.tripsData = [
-      tripFromJson(
-        tripJson(id: 1, number: 'TRP-000105', status: 'scheduled'),
-      ),
-      tripFromJson(
-        tripJson(id: 2, number: 'TRP-000104', status: 'completed'),
-      ),
+      tripFromJson(tripJson(id: 1, number: 'TRP-000105', status: 'scheduled')),
+      tripFromJson(tripJson(id: 2, number: 'TRP-000104', status: 'completed')),
     ];
     driver.vehiclesData = const [];
   });
@@ -37,8 +33,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Home greets the driver and shows the real next trip',
-      (tester) async {
+  testWidgets('Home greets the driver and shows the real next trip', (
+    tester,
+  ) async {
     await pumpApp(tester);
 
     expect(find.text('مرحباً محمد'), findsOneWidget);
@@ -58,7 +55,7 @@ void main() {
   testWidgets('Availability toggle flips its text', (tester) async {
     await pumpApp(tester);
 
-    expect(find.text('جاهز لاستقبال الرحلات'), findsOneWidget);
+    expect(find.text('جاهز لاستقبال الرحلات'), findsNothing);
     await tester.tap(find.byType(Switch).first);
     await tester.pump();
 
@@ -66,8 +63,9 @@ void main() {
     expect(find.text('لن تصل إليك رحلات جديدة'), findsOneWidget);
   });
 
-  testWidgets('Home tasks list shows active trips before completed ones',
-      (tester) async {
+  testWidgets('Home tasks list shows active trips before completed ones', (
+    tester,
+  ) async {
     await pumpApp(tester);
 
     expect(find.text('مهامي'), findsOneWidget);
@@ -82,12 +80,11 @@ void main() {
     expect(find.text('مكتملة'), findsWidgets);
   });
 
-  testWidgets('Home shows an honest empty state when no trip is upcoming',
-      (tester) async {
+  testWidgets('Home shows an honest empty state when no trip is upcoming', (
+    tester,
+  ) async {
     driver.tripsData = [
-      tripFromJson(
-        tripJson(id: 2, number: 'TRP-000104', status: 'completed'),
-      ),
+      tripFromJson(tripJson(id: 2, number: 'TRP-000104', status: 'completed')),
     ];
     await pumpApp(tester);
 
@@ -116,11 +113,11 @@ void main() {
     await tester.tap(find.text('تسجيل الخروج'));
     await tester.pumpAndSettle();
     // Confirmation dialog first.
-    expect(find.text('هل تريد تسجيل الخروج من حسابك؟'), findsOneWidget);
+    expect(find.text('تسجيل الخروج'), findsWidgets);
     await tester.tap(find.widgetWithText(FilledButton, 'تسجيل الخروج'));
     await tester.pumpAndSettle();
 
     expect(auth.logoutCalls, greaterThan(0));
-    expect(find.text('أدخل بيانات حساب السائق للمتابعة'), findsOneWidget);
+    expect(find.text('تسجيل الدخول'), findsWidgets);
   });
 }

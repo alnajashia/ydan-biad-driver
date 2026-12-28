@@ -63,8 +63,9 @@ void main() {
   }
 
   group('Trips list', () {
-    testWidgets('renders scheduled + completed trips from the API',
-        (tester) async {
+    testWidgets('renders scheduled + completed trips from the API', (
+      tester,
+    ) async {
       driver.tripsData = [
         tripFromJson(
           tripJson(id: 1, number: 'TRP-000105', status: 'scheduled'),
@@ -154,8 +155,9 @@ void main() {
   });
 
   group('Depart flow', () {
-    testWidgets('details → verify shipments → depart → success',
-        (tester) async {
+    testWidgets('details → verify shipments → depart → success', (
+      tester,
+    ) async {
       driver.tripsData = [
         tripFromJson(
           tripJson(
@@ -192,10 +194,7 @@ void main() {
         await tester.pump();
       }
       expect(find.text('تم التحقق من 3 من 3'), findsOneWidget);
-      expect(
-        tester.widget<ElevatedButton>(verifyButton).onPressed,
-        isNotNull,
-      );
+      expect(tester.widget<ElevatedButton>(verifyButton).onPressed, isNotNull);
 
       await tester.tap(verifyButton);
       await tester.pumpAndSettle();
@@ -227,8 +226,9 @@ void main() {
       expect(await sl<TripOtpStore>().readOtp(1), kTripOtp);
     });
 
-    testWidgets('a 422 on depart is surfaced (translated) in verification',
-        (tester) async {
+    testWidgets('a 422 on depart is surfaced (translated) in verification', (
+      tester,
+    ) async {
       driver.tripsData = [
         tripFromJson(
           tripJson(
@@ -263,8 +263,7 @@ void main() {
   });
 
   group('Arrive flow', () {
-    testWidgets('in-progress trip: confirm arrive → success',
-        (tester) async {
+    testWidgets('in-progress trip: confirm arrive → success', (tester) async {
       driver.tripsData = [
         tripFromJson(
           tripJson(id: 2, number: 'TRP-000106', status: 'in_progress'),
@@ -291,12 +290,13 @@ void main() {
       expect(find.text('اكتملت الرحلة بنجاح'), findsOneWidget);
       expect(
         find.text('تم تسليم 3 شحنة لأمين مخزن فرع الوجهة بنجاح.'),
-        findsOneWidget,
+        findsNothing,
       );
     });
 
-    testWidgets('arrive code is prefilled from the stored trip OTP',
-        (tester) async {
+    testWidgets('arrive code is prefilled from the stored trip OTP', (
+      tester,
+    ) async {
       await sl<TripOtpStore>().saveOtp(2, kTripOtp);
       driver.tripsData = [
         tripFromJson(
@@ -315,10 +315,7 @@ void main() {
 
       // The handover card pushes the arrive button below the
       // lazily-built area — scroll it into view before tapping.
-      await tester.scrollUntilVisible(
-        find.text('إنهاء الرحلة / الوصول'),
-        200,
-      );
+      await tester.scrollUntilVisible(find.text('إنهاء الرحلة / الوصول'), 200);
       await tester.pumpAndSettle();
       await tester.tap(find.text('إنهاء الرحلة / الوصول'));
       await tester.pumpAndSettle();
@@ -338,8 +335,9 @@ void main() {
       expect(await sl<TripOtpStore>().readOtp(2), isNull);
     });
 
-    testWidgets('a 422 on arrive stays on the details with the message',
-        (tester) async {
+    testWidgets('a 422 on arrive stays on the details with the message', (
+      tester,
+    ) async {
       driver.tripsData = [
         tripFromJson(
           tripJson(id: 2, number: 'TRP-000106', status: 'in_progress'),
@@ -364,8 +362,9 @@ void main() {
       expect(find.text('اكتملت الرحلة بنجاح'), findsNothing);
     });
 
-    testWidgets('a wrong trip OTP (422 on code) is translated to Arabic',
-        (tester) async {
+    testWidgets('a wrong trip OTP (422 on code) is translated to Arabic', (
+      tester,
+    ) async {
       driver.tripsData = [
         tripFromJson(
           tripJson(id: 2, number: 'TRP-000106', status: 'in_progress'),
@@ -396,8 +395,7 @@ void main() {
   });
 
   group('Vehicles', () {
-    testWidgets('renders my vehicles from GET /driver/vehicle',
-        (tester) async {
+    testWidgets('renders my vehicles from GET /driver/vehicle', (tester) async {
       driver.vehiclesData = const [
         Vehicle(
           id: 11,
@@ -423,8 +421,9 @@ void main() {
       expect(find.text('نشطة'), findsOneWidget);
     });
 
-    testWidgets('honest empty state when no vehicle is registered',
-        (tester) async {
+    testWidgets('honest empty state when no vehicle is registered', (
+      tester,
+    ) async {
       await pump(
         tester,
         BlocProvider(
@@ -438,8 +437,7 @@ void main() {
   });
 
   group('Notifications', () {
-    testWidgets('tap marks one read; action marks all read',
-        (tester) async {
+    testWidgets('tap marks one read; action marks all read', (tester) async {
       notifications.items = [
         AppNotification(
           id: 1,
@@ -458,9 +456,7 @@ void main() {
       ];
       await pump(
         tester,
-        NotificationsScreen(
-          cubit: NotificationsCubit(notifications)..load(),
-        ),
+        NotificationsScreen(cubit: NotificationsCubit(notifications)..load()),
       );
 
       expect(find.text('لديك رحلة توصيل جديدة'), findsOneWidget);
@@ -473,8 +469,9 @@ void main() {
       expect(notifications.markAllReadCalls, 1);
     });
 
-    testWidgets('the depart notification surfaces its trip OTP',
-        (tester) async {
+    testWidgets('the depart notification surfaces its trip OTP', (
+      tester,
+    ) async {
       notifications.items = [
         AppNotification(
           id: 1,
@@ -495,9 +492,7 @@ void main() {
       ];
       await pump(
         tester,
-        NotificationsScreen(
-          cubit: NotificationsCubit(notifications)..load(),
-        ),
+        NotificationsScreen(cubit: NotificationsCubit(notifications)..load()),
       );
 
       expect(find.text('بدأت الرحلة TRP-000105'), findsOneWidget);
@@ -505,13 +500,10 @@ void main() {
       expect(find.textContaining('رمز الرحلة: $kTripOtp'), findsWidgets);
     });
 
-    testWidgets('empty state when there are no notifications',
-        (tester) async {
+    testWidgets('empty state when there are no notifications', (tester) async {
       await pump(
         tester,
-        NotificationsScreen(
-          cubit: NotificationsCubit(notifications)..load(),
-        ),
+        NotificationsScreen(cubit: NotificationsCubit(notifications)..load()),
       );
 
       expect(find.text('لا توجد إشعارات بعد'), findsOneWidget);

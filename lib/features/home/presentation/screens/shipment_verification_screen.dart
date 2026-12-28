@@ -103,8 +103,7 @@ class _VerificationContentState extends State<_VerificationContent> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('بدء الرحلة'),
-        content: Text(
-          'تم التحقق من جميع الشحنات (${trip.shipmentsText}). '
+        content: const Text(
           'بدء الرحلة الآن؟ ستستلم الشحنات من أمين مخزن فرع المصدر '
           'وتتحول إلى «في الطريق إلى فرع الوجهة».',
         ),
@@ -137,7 +136,6 @@ class _VerificationContentState extends State<_VerificationContent> {
           repeat: false,
         ),
         title: const Text('تم التحقق من الشحنات وبدأت الرحلة'),
-        content: const Text('تم استلام الشحنات من أمين مخزن فرع المصدر بنجاح.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
@@ -213,13 +211,6 @@ class _VerificationContentState extends State<_VerificationContent> {
                       backgroundColor: theme.colorScheme.surfaceContainerLow,
                       color: AppColors.secondary,
                     ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Center(
-                  child: Text(
-                    'يرجى التحقق من جميع الشحنات المعلنة',
-                    style: theme.textTheme.bodyMedium,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),

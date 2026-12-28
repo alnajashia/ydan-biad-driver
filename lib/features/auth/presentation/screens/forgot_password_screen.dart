@@ -232,18 +232,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Step 1 explains itself in words; step 2 (the SMS
-                // code) carries the phone-verification animation
-                // instead, so the form keeps its height.
-                if (!_codeSent) ...[
-                  Text(
-                    'أدخل رقم هاتفك وسنرسل لك رمز تحقق عبر رسالة نصية لتعيين كلمة مرور جديدة.',
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: context.colors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                ],
                 if (!_codeSent) ...[
                   AppTextField(
                     label: 'رقم الهاتف',

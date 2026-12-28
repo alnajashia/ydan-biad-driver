@@ -20,19 +20,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('App boots into the login screen when signed out',
-      (tester) async {
+  testWidgets('App boots into the login screen when signed out', (
+    tester,
+  ) async {
     auth.sessionUser = null;
     await pumpApp(tester);
 
     expect(find.text('تسجيل الدخول'), findsWidgets);
-    expect(find.text('أدخل بيانات حساب السائق للمتابعة'), findsOneWidget);
     expect(find.text('رقم الهاتف'), findsOneWidget);
     expect(find.text('كلمة المرور'), findsOneWidget);
   });
 
-  testWidgets('App boots into the driver shell when a session exists',
-      (tester) async {
+  testWidgets('App boots into the driver shell when a session exists', (
+    tester,
+  ) async {
     auth.sessionUser = kDriverUser;
     await pumpApp(tester);
 
