@@ -307,7 +307,7 @@ class _TaskRow extends StatelessWidget {
           RouteRow(fromCity: fromName, toCity: toName),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'عدد الشحنات: ${trip.shipmentsText} • الوزن: ${trip.weightText}',
+            'عدد الشحنات: ${trip.shipmentsText} • الوزن: ${trip.weightLabel}',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -367,7 +367,7 @@ class _NextTripCard extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  child: _LabelValue(label: 'الوزن:', value: trip.weightText),
+                  child: _LabelValue(label: 'الوزن:', value: trip.weightLabel),
                 ),
               ],
             ),

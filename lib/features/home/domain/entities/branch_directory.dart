@@ -16,10 +16,12 @@ class BranchDirectory {
       BranchDirectory({for (final branch in branches) branch.id: branch});
 
   String nameOf(int branchId, {String? fallback}) {
-    if (branchId <= 0) return 'لم يحدد الفرع بعد';
-    final known = byId[branchId]?.displayName;
+    final known = branchId > 0 ? byId[branchId]?.displayName : null;
     if (known != null && known.isNotEmpty) return known;
-    if (fallback != null && fallback.isNotEmpty) return fallback;
+    // A name the trip itself carries wins over «not set» even
+    // when its branch id is missing/zero.
+    if (fallback != null && fallback.trim().isNotEmpty) return fallback;
+    if (branchId <= 0) return 'لم يحدد الفرع بعد';
     return 'اسم الفرع غير متاح';
   }
 

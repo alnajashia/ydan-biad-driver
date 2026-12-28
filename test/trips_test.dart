@@ -143,7 +143,10 @@ void main() {
         ),
       );
 
-      final completedChip = find.widgetWithText(ChoiceChip, 'مكتملة');
+      final completedChip = find.ancestor(
+        of: find.textContaining('مكتملة'),
+        matching: find.byType(ChoiceChip),
+      );
       await tester.ensureVisible(completedChip);
       await tester.pumpAndSettle();
       await tester.tap(completedChip);

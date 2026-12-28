@@ -108,7 +108,7 @@ class TripSuccessScreen extends StatelessWidget {
                     Expanded(
                       child: _TotalBox(
                         label: 'الوزن الإجمالي',
-                        value: trip.weightText,
+                        value: trip.weightLabel,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),

@@ -194,7 +194,7 @@ class _TripDetailsView extends StatelessWidget {
                     value: 'بين فرعين داخل نفس المدينة',
                   ),
                 _DetailRow(label: 'عدد الشحنات', value: trip.shipmentsText),
-                _DetailRow(label: 'إجمالي الوزن', value: trip.weightText),
+                _DetailRow(label: 'إجمالي الوزن', value: trip.weightLabel),
                 if (trip.vehicleModel != null ||
                     trip.vehiclePlate != null ||
                     trip.vehicleCapacityKg != null) ...[

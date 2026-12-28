@@ -52,9 +52,16 @@ class TripsCubit extends Cubit<TripsState> {
             BranchDirectory.fromList,
           ),
           filter: previous is TripsLoaded ? previous.filter : null,
+          query: previous is TripsLoaded ? previous.query : '',
         ),
       ),
     );
+  }
+
+  void setQuery(String query) {
+    final current = state;
+    if (current is! TripsLoaded) return;
+    emit(current.copyWith(query: query));
   }
 
   void setFilter(TripStatus? status) {

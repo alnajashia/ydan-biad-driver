@@ -22,14 +22,23 @@ class DriverRemoteDataSource {
   /// serve it yet — the intercity list still loads; any other
   /// failure is surfaced, never swallowed.
   Future<List<DriverTrip>> trips() async {
-    final response = await _client.get(
-      ApiEndpoints.driverTrips,
-      queryParameters: {'per_page': 100},
-    );
-    final intercity = PaginatedResponse.fromJson(
-      _asMap(response),
-      DriverTrip.fromJson,
-    ).items;
+    // Every page: one wide page silently hid trips beyond 100
+    // and understated the home/week counts.
+    final intercity = <DriverTrip>[];
+    var page = 1;
+    while (true) {
+      final response = await _client.get(
+        ApiEndpoints.driverTrips,
+        queryParameters: {'per_page': 100, 'page': page},
+      );
+      final parsed = PaginatedResponse.fromJson(
+        _asMap(response),
+        DriverTrip.fromJson,
+      );
+      intercity.addAll(parsed.items);
+      if (!parsed.hasMore) break;
+      page++;
+    }
     final transfers = await _transferTrips();
     final all = [...transfers, ...intercity];
     all.sort((a, b) {
