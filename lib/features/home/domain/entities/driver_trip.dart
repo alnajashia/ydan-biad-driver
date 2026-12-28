@@ -67,13 +67,9 @@ class TripShipment extends Equatable {
 
   String get weightText => Formatters.weightText(totalWeight);
 
-  /// «طرد واحد» / «طردان» / «3 طرد», or null when unknown.
-  String? get parcelsText => switch (parcelsCount) {
-    null => null,
-    1 => 'طرد واحد',
-    2 => 'طردان',
-    final n => '$n طرد',
-  };
+  /// «طرد واحد» / «طردان» / «3 طرود», or null when unknown.
+  String? get parcelsText =>
+      parcelsCount == null ? null : Formatters.parcels(parcelsCount!);
 
   /// Per-parcel weights for the row, e.g.
   /// «أوزان الطرود: 1.25 كجم، لم يوزن بعد»; null with no rows.
@@ -289,14 +285,13 @@ class DriverTrip extends Equatable {
     return weightText;
   }
 
-  /// «شحنة واحدة» / «شحنتان» / «3 شحنة» — a one-shipment transfer
-  /// trip reads naturally, never «1 شحنة».
+  /// «شحنة واحدة» / «شحنتان» / «3 شحنات» — a one-shipment transfer
+  /// trip reads naturally, never «1 شحنة». Unknown and zero keep
+  /// their explicit labels, never a fabricated count.
   String get shipmentsText => switch (shipmentsCount) {
     null => 'غير معروف',
     0 => 'لا شحنات',
-    1 => 'شحنة واحدة',
-    2 => 'شحنتان',
-    final n => '$n شحنة',
+    final n => Formatters.shipments(n),
   };
 
   String get weightText => Formatters.weightText(totalWeight);

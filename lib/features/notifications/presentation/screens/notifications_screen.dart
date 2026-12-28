@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../home/presentation/widgets/home_chrome.dart';
 import '../../domain/entities/app_notification.dart';
@@ -21,7 +22,8 @@ class NotificationsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => cubit ?? sl<NotificationsCubit>()..load(),
+      create: (_) => cubit ?? sl<NotificationsCubit>()
+        ..load(),
       child: const _NotificationsView(),
     );
   }
@@ -88,8 +90,7 @@ class _NotificationsViewState extends State<_NotificationsView> {
                     NotificationsLoading() => const AppLoading(),
                     NotificationsError(:final message) => AppErrorView(
                       message: message,
-                      onRetry: () =>
-                          context.read<NotificationsCubit>().load(),
+                      onRetry: () => context.read<NotificationsCubit>().load(),
                     ),
                     NotificationsLoaded(:final items) => _buildList(
                       context,
@@ -109,9 +110,7 @@ class _NotificationsViewState extends State<_NotificationsView> {
     final visible = _query.isEmpty
         ? items
         : items
-              .where(
-                (n) => n.title.contains(_query) || n.body.contains(_query),
-              )
+              .where((n) => n.title.contains(_query) || n.body.contains(_query))
               .toList();
     return RefreshIndicator(
       onRefresh: () => context.read<NotificationsCubit>().refresh(),
@@ -130,8 +129,7 @@ class _NotificationsViewState extends State<_NotificationsView> {
           : ListView.separated(
               padding: const EdgeInsets.all(AppSpacing.lg),
               itemCount: visible.length,
-              separatorBuilder: (_, _) =>
-                  const SizedBox(height: AppSpacing.md),
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
               itemBuilder: (context, index) =>
                   _NotificationCard(notification: visible[index]),
             ),
@@ -264,10 +262,16 @@ class _NotificationCard extends StatelessWidget {
 String _relativeTime(DateTime time) {
   final diff = DateTime.now().difference(time);
   if (diff.inMinutes < 1) return 'الآن';
-  if (diff.inMinutes < 60) return 'قبل ${diff.inMinutes} دقيقة';
-  if (diff.inHours < 24) return 'قبل ${diff.inHours} ساعة';
+  if (diff.inMinutes < 60) {
+    return 'قبل ${Formatters.arabicCount(diff.inMinutes, one: 'دقيقة واحدة', two: 'دقيقتين', plural: 'دقائق', many: 'دقيقة')}';
+  }
+  if (diff.inHours < 24) {
+    return 'قبل ${Formatters.arabicCount(diff.inHours, one: 'ساعة واحدة', two: 'ساعتين', plural: 'ساعات', many: 'ساعة')}';
+  }
   if (diff.inDays == 1) return 'أمس';
-  if (diff.inDays < 30) return 'قبل ${diff.inDays} يوم';
+  if (diff.inDays < 30) {
+    return 'قبل ${Formatters.arabicCount(diff.inDays, one: 'يوم واحد', two: 'يومين', plural: 'أيام', many: 'يوم')}';
+  }
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(time.day)}/${two(time.month)}/${time.year}';
 }

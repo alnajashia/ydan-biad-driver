@@ -49,7 +49,7 @@ void main() {
     expect(find.text('رحلة TRP-000105'), findsOneWidget);
     expect(find.text('صنعاء'), findsWidgets);
     expect(find.text('تعز'), findsWidgets);
-    expect(find.text('3 شحنة'), findsOneWidget);
+    expect(find.text('3 شحنات'), findsOneWidget);
   });
 
   testWidgets('Availability toggle flips its text', (tester) async {
@@ -103,7 +103,7 @@ void main() {
     expect(find.text('حساب نشط'), findsOneWidget);
     expect(find.text('777 123 456'), findsOneWidget);
     expect(find.text('0 مركبات'), findsOneWidget);
-    expect(find.text('2 رحلة'), findsOneWidget);
+    expect(find.text('رحلتان'), findsOneWidget);
 
     // The security section (change password) sits above logout,
     // so both are below the fold now — scroll them into view.
