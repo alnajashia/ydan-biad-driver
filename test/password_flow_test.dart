@@ -203,16 +203,18 @@ void main() {
       // Both password fields carry the eye toggle.
       expect(find.byIcon(Icons.visibility_off), findsNWidgets(2));
 
-      await tester.enterText(find.byType(TextFormField).at(0), '123456');
-      await tester.enterText(find.byType(TextFormField).at(1), 'new-secret-1');
-      await tester.enterText(find.byType(TextFormField).at(2), 'different-1');
+      // The SMS code goes into the digit boxes (paste spreads it);
+      // the two password fields are the remaining form fields.
+      await tester.enterText(find.byType(TextField).first, '123456');
+      await tester.enterText(find.byType(TextFormField).at(0), 'new-secret-1');
+      await tester.enterText(find.byType(TextFormField).at(1), 'different-1');
       await tester.pump();
       await tester.tap(find.text('تعيين كلمة المرور الجديدة'));
       await tester.pumpAndSettle();
       expect(find.text('كلمتا المرور غير متطابقتين'), findsOneWidget);
       expect(repo.calls, hasLength(1));
 
-      await tester.enterText(find.byType(TextFormField).at(2), 'new-secret-1');
+      await tester.enterText(find.byType(TextFormField).at(1), 'new-secret-1');
       await tester.pump();
       await tester.tap(find.text('تعيين كلمة المرور الجديدة'));
       await tester.pumpAndSettle();
