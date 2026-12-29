@@ -260,7 +260,7 @@ abstract final class ErrorMessages {
       ('code is incorrect', 'الرمز غير صحيح، تأكد من الرمز وحاول مجدداً.'),
       (
         'shipment is not awaiting pickup',
-        'هذه الشحنة ليست بانتظار الاستلام الآن، حدّث القائمة لترى حالتها الحالية.',
+        'هذه الشحنة ليست عند المرسل الآن، حدّث القائمة لترى حالتها الحالية.',
       ),
       (
         'shipment is not awaiting delivery',
