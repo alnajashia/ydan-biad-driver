@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/stale_notice.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
@@ -34,12 +35,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = context.watch<AuthCubit>().currentUser;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('الرئيسية'),
-        automaticallyImplyLeading: false,
+      appBar: AppScreenHeader(
+        title: 'الرئيسية',
+        showBack: false,
         actions: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: AppSpacing.lg),
+          Tooltip(
+            message: 'الإشعارات',
             child: InkWell(
               borderRadius: AppRadius.borderMd,
               onTap: () => Navigator.of(context).push(

@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/stale_notice.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/screens/change_password_screen.dart';
@@ -88,6 +89,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             : null);
 
     return Scaffold(
+      appBar: const AppScreenHeader(
+        title: 'حسابي',
+        showBack: false,
+        decorativeIcon: Icons.person_outline,
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {

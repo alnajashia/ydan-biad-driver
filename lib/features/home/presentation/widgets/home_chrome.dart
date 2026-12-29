@@ -227,24 +227,6 @@ class IndexTab extends StatelessWidget {
   }
 }
 
-/// App bar with a centred title and the RTL back arrow (pointing
-/// right, toward the start edge) used by the pushed screens.
-AppBar homeAppBar(BuildContext context, String title, {bool showBack = true}) {
-  return AppBar(
-    title: Text(title),
-    leading: showBack
-        ? IconButton(
-            icon: const Directionality(
-              textDirection: TextDirection.ltr,
-              child: Icon(Icons.arrow_forward),
-            ),
-            onPressed: () => Navigator.of(context).maybePop(),
-          )
-        : null,
-    automaticallyImplyLeading: false,
-  );
-}
-
 /// «رمز الرحلة» — the ONE code the driver shows the source
 /// warehouse keeper and then the destination keeper (Ahmed,
 /// 2026-12-29), shown prominently wherever the trip appears:

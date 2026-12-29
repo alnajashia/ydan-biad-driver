@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/stale_notice.dart';
 import '../../domain/entities/driver_trip.dart';
@@ -26,7 +27,10 @@ class ShipmentVerificationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: homeAppBar(context, 'التحقق من الشحنات'),
+      appBar: const AppScreenHeader(
+        title: 'التحقق من الشحنات',
+        decorativeIcon: Icons.fact_check_outlined,
+      ),
       body: ShipmentVerificationBody(
         tripId: tripId,
         kind: kind,

@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/stale_notice.dart';
 import '../../domain/entities/vehicle.dart';
@@ -83,9 +84,10 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('إدارة السيارات'),
-        automaticallyImplyLeading: false,
+      appBar: const AppScreenHeader(
+        title: 'إدارة السيارات',
+        showBack: false,
+        decorativeIcon: Icons.directions_car_outlined,
       ),
       body: SafeArea(
         child: BlocBuilder<VehiclesCubit, VehiclesState>(

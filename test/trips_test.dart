@@ -184,6 +184,8 @@ void main() {
         expect(find.text('YB-12501'), findsOneWidget);
 
         await tester.scrollUntilVisible(find.text('التحقق من الشحنات'), 200);
+        await tester.ensureVisible(find.text('التحقق من الشحنات'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('التحقق من الشحنات'));
         await tester.pumpAndSettle();
 
@@ -241,6 +243,8 @@ void main() {
       await pump(tester, const TripDetailsScreen(tripId: 1));
 
       await tester.scrollUntilVisible(find.text('التحقق من الشحنات'), 200);
+      await tester.ensureVisible(find.text('التحقق من الشحنات'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('التحقق من الشحنات'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('تحديد الكل'));
@@ -281,6 +285,8 @@ void main() {
       expect(find.text('إنهاء الرحلة / الوصول'), findsNothing);
 
       await tester.scrollUntilVisible(find.text('التحقق من الشحنات'), 200);
+      await tester.ensureVisible(find.text('التحقق من الشحنات'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('التحقق من الشحنات'));
       await tester.pumpAndSettle();
       expect(find.text('فحص فرع التسليم'), findsOneWidget);
@@ -365,7 +371,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(notifications.markedRead, [1]);
 
-      await tester.tap(find.text('تحديد الكل كمقروء'));
+      // Mark-all is icon-only in the one-row header (tooltip).
+      await tester.tap(find.byTooltip('تحديد الكل كمقروء'));
       await tester.pumpAndSettle();
       expect(notifications.markAllReadCalls, 1);
     });

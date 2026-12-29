@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../cubit/trips_cubit.dart';
@@ -109,9 +110,10 @@ class _ShipmentsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('التحقق من الشحنات'),
-        automaticallyImplyLeading: false,
+      appBar: const AppScreenHeader(
+        title: 'التحقق من الشحنات',
+        showBack: false,
+        decorativeIcon: Icons.fact_check_outlined,
       ),
       body: BlocBuilder<TripsCubit, TripsState>(
         builder: (context, state) {

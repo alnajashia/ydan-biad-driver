@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../domain/entities/vehicle.dart';
 import '../cubit/vehicles_cubit.dart';
@@ -160,9 +161,9 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
   Widget build(BuildContext context) {
     final vehicle = _vehicle;
     return Scaffold(
-      appBar: homeAppBar(
-        context,
-        vehicle == null ? 'إضافة مركبة' : 'تعديل المركبة',
+      appBar: AppScreenHeader(
+        title: vehicle == null ? 'إضافة مركبة' : 'تعديل المركبة',
+        decorativeIcon: Icons.directions_car_outlined,
       ),
       body: SafeArea(
         child: Form(

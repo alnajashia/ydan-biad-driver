@@ -9,6 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/app_validators.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_lottie.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/otp_code_field.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -223,7 +224,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('استعادة كلمة المرور')),
+      appBar: const AppScreenHeader(
+        title: 'استعادة كلمة المرور',
+        decorativeIcon: Icons.lock_reset_outlined,
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xl),
