@@ -89,14 +89,6 @@ class TripSuccessScreen extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      if (trip.isTransfer) ...[
-                        const SizedBox(height: AppSpacing.xxs),
-                        Text(
-                          'تبقى الرحلة «قيد الإنجاز» حتى يؤكد الاستلام.',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ],
                     ],
                   ),
                 ),
