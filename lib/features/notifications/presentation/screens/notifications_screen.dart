@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/errors/error_messages.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
@@ -183,7 +184,7 @@ class _NotificationCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        n.title,
+                        ErrorMessages.plainWording(n.title),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: n.isRead
                               ? FontWeight.w700
@@ -203,7 +204,10 @@ class _NotificationCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.xxs),
-                Text(n.body, style: theme.textTheme.bodyMedium),
+                Text(
+                  ErrorMessages.plainWording(n.body),
+                  style: theme.textTheme.bodyMedium,
+                ),
                 // The trip notification carries the ONE trip code
                 // (same code for the source and destination
                 // keepers) — prominent, with the trip number.

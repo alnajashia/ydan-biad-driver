@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
+import '../../../../core/widgets/info_icon_button.dart';
 import '../../../../core/widgets/stale_notice.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../cubit/trip_details_cubit.dart';
@@ -218,13 +219,19 @@ class _VerificationContentState extends State<_VerificationContent> {
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: Text(
-                            stage == DriverCheckStage.source
-                                ? 'تم فحص الشحنات — بانتظار أمين مخزن فرع الإرسال'
-                                : 'تم فحص الشحنات — بانتظار أمين مخزن فرع التسليم',
+                            'تم فحص الشحنات',
                             style: theme.textTheme.bodyLarge?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
                           ),
+                        ),
+                        InfoIconButton(
+                          title: 'تم فحص الشحنات',
+                          body: stage == DriverCheckStage.source
+                              ? 'بانتظار أمين مخزن فرع الإرسال لتأكيد '
+                                    'تسليم الشحنات إليك.'
+                              : 'بانتظار أمين مخزن فرع التسليم لتأكيد '
+                                    'استلام الشحنات منك.',
                         ),
                       ],
                     ),

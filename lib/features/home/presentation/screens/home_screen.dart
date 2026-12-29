@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
+import '../../../../core/widgets/info_icon_button.dart';
 import '../../../../core/widgets/stale_notice.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../notifications/presentation/screens/notifications_screen.dart';
@@ -129,23 +130,26 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                               const SizedBox(width: AppSpacing.sm),
-                              Text(
-                                _available ? 'متاح للعمل' : 'غير متاح للعمل',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
+                              Flexible(
+                                child: Text(
+                                  _available
+                                      ? 'متاح للعمل'
+                                      : 'غير متاح للعمل',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w800),
                                 ),
                               ),
                             ],
                           ),
-                          if (!_available) ...[
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              'لن تصل إليك رحلات جديدة',
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                          ],
                         ],
                       ),
+                    ),
+                    const InfoIconButton(
+                      title: 'متاح للعمل',
+                      body:
+                          'عند تشغيل الإتاحة تصلك الرحلات الجديدة. '
+                          'عند إيقافها لن تصل إليك رحلات جديدة.',
                     ),
                     Switch(
                       value: _available,
@@ -179,7 +183,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildSummary(BuildContext context, TripsLoaded state) {
-    final theme = Theme.of(context);
     final next = state.nextTrip;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,18 +235,6 @@ class _HomeScreenState extends State<HomeScreen> {
               fallback: next.destinationBranchName,
             ),
             onTap: () => widget.onOpenTripDetails(next),
-          ),
-        const SizedBox(height: AppSpacing.md),
-        if (next != null)
-          Text(
-            next.isInProgress
-                ? 'رحلة قيد الإنجاز'
-                : next.isOnHold
-                ? 'رحلة معلقة'
-                : 'رحلة لم تُنجز بعد',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
           ),
         const SizedBox(height: AppSpacing.xxl),
         const SectionTitle('مهامي'),
@@ -358,11 +349,24 @@ class _NextTripCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'رحلة ${trip.displayCode}',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'رحلة ${trip.displayCode}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              StatusChip(
+                label: trip.isInProgress
+                    ? 'رحلة قيد الإنجاز'
+                    : trip.isOnHold
+                    ? 'رحلة معلقة'
+                    : 'رحلة لم تُنجز بعد',
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.md),
           RouteRow(fromCity: fromName, toCity: toName),

@@ -60,7 +60,12 @@ void main() {
     await tester.pump();
 
     expect(find.text('غير متاح للعمل'), findsOneWidget);
-    expect(find.text('لن تصل إليك رحلات جديدة'), findsOneWidget);
+    // The explanation is not written under the card (Ahmed,
+    // 2026-12-29): it opens from the info icon instead.
+    expect(find.textContaining('لن تصل إليك رحلات جديدة'), findsNothing);
+    await tester.tap(find.byIcon(Icons.info_outline).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('لن تصل إليك رحلات جديدة'), findsOneWidget);
   });
 
   testWidgets('Home tasks list shows active trips before completed ones', (

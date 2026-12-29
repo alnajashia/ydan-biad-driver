@@ -88,8 +88,8 @@ abstract final class ErrorMessages {
   );
 
   static String get server => ErrorMessageLocale.pick(
-    'حدث خطأ في الخادم، حاول لاحقاً.',
-    'A server error occurred. Please try again later.',
+    'حدث خطأ، حاول لاحقاً.',
+    'Something went wrong. Please try again later.',
   );
 
   static String get network => ErrorMessageLocale.pick(
@@ -98,16 +98,16 @@ abstract final class ErrorMessages {
   );
 
   static String get timeout => ErrorMessageLocale.pick(
-    'انتهت مهلة الاتصال بالخادم، حاول مجدداً.',
-    'The connection to the server timed out. Please try again.',
+    'انتهت مهلة الاتصال، حاول مجدداً.',
+    'The connection timed out. Please try again.',
   );
 
   static String get cancelled =>
       ErrorMessageLocale.pick('تم إلغاء الطلب.', 'The request was cancelled.');
 
   static String get cache => ErrorMessageLocale.pick(
-    'حدث خطأ في التخزين المحلي.',
-    'A local storage error occurred.',
+    'حدث خطأ، حاول مجدداً.',
+    'Something went wrong. Please try again.',
   );
 
   static String get unexpected => ErrorMessageLocale.pick(
@@ -136,8 +136,8 @@ abstract final class ErrorMessages {
   );
 
   static String get secureConnection => ErrorMessageLocale.pick(
-    'تعذر إنشاء اتصال آمن بالخادم، تحقق من تاريخ ووقت هاتفك وحاول مجدداً.',
-    'A secure connection to the server could not be established. '
+    'تعذر إنشاء اتصال آمن، تحقق من تاريخ ووقت هاتفك وحاول مجدداً.',
+    'A secure connection could not be established. '
         'Please check your phone date and time and try again.',
   );
 
@@ -406,6 +406,10 @@ abstract final class ErrorMessages {
       ),
       ('already exists', 'هذا العنصر موجود مسبقاً.'),
       ('already been taken', 'هذه القيمة مستخدمة مسبقاً.'),
+      ('internal server error', 'حدث خطأ، حاول لاحقاً.'),
+      ('server error', 'حدث خطأ، حاول لاحقاً.'),
+      ('database', 'حدث خطأ، حاول لاحقاً.'),
+      ('sqlstate', 'حدث خطأ، حاول لاحقاً.'),
       (
         'service unavailable',
         'الخدمة متوقفة مؤقتاً، انتظر قليلاً ثم حاول مجدداً.',
@@ -425,12 +429,43 @@ abstract final class ErrorMessages {
 
   static bool hasArabic(String text) => _arabic.hasMatch(text);
 
+  /// Internal wording that must never reach the user (Ahmed,
+  /// 2026-12-29): no backend / database / table / server mentions,
+  /// plain words only.
+  static final RegExp _internalWording = RegExp(
+    r'خادم|السيرفر|قاعدة\s*(ال)?بيانات|باك\s*إند|باكند|'
+    r'\b(server|backend|database|sqlstate|sql|table)\b',
+    caseSensitive: false,
+  );
+
+  static bool hasInternalWording(String text) =>
+      _internalWording.hasMatch(text);
+
+  /// [text] with internal mentions replaced by plain wording, for
+  /// system-written texts shown as-is (notifications). The rest of
+  /// the text — codes, prices, names — is untouched.
+  static String plainWording(String text) {
+    return text
+        .replaceAll(RegExp(r'قاعدة\s*(ال)?بيانات'), 'النظام')
+        .replaceAll(RegExp(r'الخادم|خادم|السيرفر|باك\s*إند|باكند'), 'النظام')
+        .replaceAll(RegExp(r'\b(Database|Backend|Server)\b'), 'System')
+        .replaceAll(
+          RegExp(r'\b(database|backend|server)\b', caseSensitive: false),
+          'system',
+        );
+  }
+
   /// The backend [raw] message when it is written in the UI's
   /// language (shown as-is), otherwise null so the caller falls
-  /// back to a localized text. HTML error pages never pass.
+  /// back to a localized text. HTML error pages never pass, and
+  /// neither does a message naming internal parts (server /
+  /// database / table): the plain fallback is shown instead.
   static String? backendInUiLanguage(String? raw) {
     final text = raw?.trim() ?? '';
     if (text.isEmpty || text.startsWith('<')) return null;
+    // Null, not a translation: the caller's status-specific plain
+    // fallback (e.g. 503 «الخدمة متوقفة مؤقتاً») must still win.
+    if (hasInternalWording(text)) return null;
     if (ErrorMessageLocale.isEnglish) {
       return (_latin.hasMatch(text) && !hasArabic(text)) ? text : null;
     }
