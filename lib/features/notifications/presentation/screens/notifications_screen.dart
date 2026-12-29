@@ -5,6 +5,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../home/presentation/widgets/home_chrome.dart';
 import '../../domain/entities/app_notification.dart';
@@ -42,8 +43,11 @@ class _NotificationsViewState extends State<_NotificationsView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('الإشعارات'),
+      // Both actions stay in the one header row, icon-only:
+      // the old wide «تحديد الكل كمقروء» text button crowded
+      // the centred title, so it shrinks to its icon + tooltip.
+      appBar: AppScreenHeader(
+        title: 'الإشعارات',
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -54,12 +58,12 @@ class _NotificationsViewState extends State<_NotificationsView> {
             builder: (context, state) {
               final hasUnread =
                   state is NotificationsLoaded && state.unreadCount > 0;
-              return TextButton.icon(
+              return IconButton(
+                tooltip: 'تحديد الكل كمقروء',
                 onPressed: hasUnread
                     ? () => context.read<NotificationsCubit>().markAllRead()
                     : null,
                 icon: const Icon(Icons.done_all),
-                label: const Text('تحديد الكل كمقروء'),
               );
             },
           ),

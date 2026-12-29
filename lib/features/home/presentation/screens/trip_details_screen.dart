@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/stale_notice.dart';
 import '../../domain/entities/driver_trip.dart';
@@ -79,7 +80,10 @@ class _TripDetailsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: homeAppBar(context, 'تفاصيل الرحلة'),
+      appBar: const AppScreenHeader(
+        title: 'تفاصيل الرحلة',
+        decorativeIcon: Icons.local_shipping_outlined,
+      ),
       body: BlocBuilder<TripDetailsCubit, TripDetailsState>(
         builder: (context, state) {
           return switch (state) {
@@ -115,25 +119,11 @@ class _TripDetailsView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.local_shipping_outlined,
-                      size: 24,
-                      color: theme.colorScheme.onSurface,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        'تفاصيل الرحلة',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    StatusChip(label: trip.status.label),
-                  ],
+                // No second «تفاصيل الرحلة» title row under the
+                // header — only the trip status chip remains.
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: StatusChip(label: trip.status.label),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 const Divider(height: 1),

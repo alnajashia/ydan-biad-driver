@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../widgets/password_form_widgets.dart';
@@ -142,7 +143,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('تغيير كلمة المرور')),
+      appBar: const AppScreenHeader(
+        title: 'تغيير كلمة المرور',
+        decorativeIcon: Icons.lock_outline,
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.xl),

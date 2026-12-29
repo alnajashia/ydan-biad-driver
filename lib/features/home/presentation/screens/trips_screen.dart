@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_enums.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/stale_notice.dart';
 import '../../domain/entities/driver_trip.dart';
@@ -34,9 +35,10 @@ class _TripsScreenState extends State<TripsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('سجل الرحلات'),
-        automaticallyImplyLeading: false,
+      appBar: const AppScreenHeader(
+        title: 'سجل الرحلات',
+        showBack: false,
+        decorativeIcon: Icons.route_outlined,
       ),
       body: SafeArea(
         child: BlocBuilder<TripsCubit, TripsState>(
