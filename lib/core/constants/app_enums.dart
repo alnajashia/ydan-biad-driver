@@ -121,3 +121,54 @@ enum VehicleStatus {
   static VehicleStatus? fromValue(Object? v) =>
       values.where((e) => e.value == v).firstOrNull;
 }
+
+/// The driver's availability as the server records it (Ahmed,
+/// 2026-12-29): متاح when he is at a branch / free, في رحلة while a
+/// trip is under way. Parsed defensively — the backend payload may
+/// carry a string, a bool, or a number under several key names.
+enum DriverAvailability {
+  available('available', 'متاح'),
+  onTrip('on_trip', 'في رحلة');
+
+  const DriverAvailability(this.value, this.label);
+  final String value;
+  final String label;
+
+  static DriverAvailability? fromValue(Object? v) {
+    if (v is bool) return v ? available : onTrip;
+    if (v is num) return v != 0 ? available : onTrip;
+    if (v is Map) {
+      for (final key in const [
+        'status',
+        'value',
+        'availability',
+        'is_available',
+        'available',
+      ]) {
+        final parsed = fromValue(v[key]);
+        if (parsed != null) return parsed;
+      }
+      return null;
+    }
+    if (v == null) return null;
+    final text = v
+        .toString()
+        .trim()
+        .toLowerCase()
+        .replaceAll('-', '_')
+        .replaceAll(' ', '_');
+    return switch (text) {
+      'available' || 'free' || 'idle' || 'true' || '1' || 'متاح' => available,
+      'on_trip' ||
+      'in_trip' ||
+      'on_a_trip' ||
+      'busy' ||
+      'in_progress' ||
+      'delivering' ||
+      'false' ||
+      '0' ||
+      'في_رحلة' => onTrip,
+      _ => null,
+    };
+  }
+}

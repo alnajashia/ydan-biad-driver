@@ -33,6 +33,17 @@ abstract interface class DriverRepository {
   /// [code] is the same trip OTP returned by [depart].
   Future<Result<DriverTrip>> arrive(int id, {required String code});
 
+  /// «تم» — the driver checked every shipment at [stage] and
+  /// confirms it to the server (`driver_checked`), opening the
+  /// gate for that end's warehouse keeper. Returns the trip as
+  /// the server now reports it.
+  Future<Result<DriverTrip>> confirmDriverCheck(
+    int id, {
+    TripKind kind = TripKind.intercity,
+    required DriverCheckStage stage,
+    required List<int> shipmentIds,
+  });
+
   /// GET /driver/vehicle — my vehicles (empty list when none).
   Future<Result<List<Vehicle>>> vehicles();
 

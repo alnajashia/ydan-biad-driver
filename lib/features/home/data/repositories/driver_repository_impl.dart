@@ -42,6 +42,21 @@ class DriverRepositoryImpl implements DriverRepository {
       _guard(() => _remote.arrive(id, code: code));
 
   @override
+  Future<Result<DriverTrip>> confirmDriverCheck(
+    int id, {
+    TripKind kind = TripKind.intercity,
+    required DriverCheckStage stage,
+    required List<int> shipmentIds,
+  }) => _guard(
+    () => _remote.confirmDriverCheck(
+      id,
+      kind: kind,
+      stage: stage,
+      shipmentIds: shipmentIds,
+    ),
+  );
+
+  @override
   Future<Result<List<Vehicle>>> vehicles() => _guard(_remote.vehicles);
 
   @override

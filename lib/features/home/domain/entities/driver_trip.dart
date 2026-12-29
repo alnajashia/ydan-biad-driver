@@ -47,6 +47,7 @@ class TripShipment extends Equatable {
     this.status,
     this.parcels,
     this.parcelsCount,
+    this.driverChecked = false,
   });
 
   final int id;
@@ -64,6 +65,9 @@ class TripShipment extends Equatable {
   /// Real parcel count (`parcels_count`, else the loaded rows);
   /// null when unknown — never a fabricated 0.
   final int? parcelsCount;
+
+  /// The driver already ticked this shipment off (server flag).
+  final bool driverChecked;
 
   String get weightText => Formatters.weightText(totalWeight);
 
@@ -98,6 +102,11 @@ class TripShipment extends Equatable {
       parcelsCount:
           _positiveCount(json['parcels_count']) ??
           (parcels == null || parcels.isEmpty ? null : parcels.length),
+      driverChecked: _truthy(
+        json['driver_checked'] ??
+            json['checked_by_driver'] ??
+            json['driver_checked_at'],
+      ),
     );
   }
 
@@ -122,8 +131,33 @@ class TripShipment extends Equatable {
     status,
     parcels,
     parcelsCount,
+    driverChecked,
   ];
 }
+
+/// Which end of the trip the driver is checking shipments at:
+/// [source] before the source keeper can depart the trip,
+/// [destination] before the destination keeper can receive it.
+enum DriverCheckStage {
+  source('source', 'فرع المصدر'),
+  destination('destination', 'فرع الوجهة');
+
+  const DriverCheckStage(this.value, this.label);
+  final String value;
+  final String label;
+}
+
+/// A server flag that may arrive as bool / number / timestamp /
+/// 'true' — anything present and not explicitly false counts.
+bool _truthy(Object? value) => switch (value) {
+  null => false,
+  bool b => b,
+  num n => n != 0,
+  String t =>
+    t.trim().isNotEmpty &&
+        !const {'false', '0', 'no'}.contains(t.trim().toLowerCase()),
+  _ => true,
+};
 
 /// Which backend entity a [DriverTrip] came from. The two live in
 /// separate tables, so their ids can collide — every detail/action
@@ -161,6 +195,9 @@ class DriverTrip extends Equatable {
     required this.totalWeight,
     this.kind = TripKind.intercity,
     this.transferCode,
+    this.tripCode,
+    this.driverCheckedSource = false,
+    this.driverCheckedDestination = false,
     this.sourceBranchName,
     this.destinationBranchName,
     this.vehiclePlate,
@@ -202,6 +239,36 @@ class DriverTrip extends Equatable {
   /// destination keeper confirms receipt.
   final String? transferCode;
 
+  /// The ONE trip code / OTP for this trip (Ahmed, 2026-12-29):
+  /// the same code the driver shows the source warehouse keeper
+  /// and then the destination keeper. Issued with the assignment
+  /// so it can ride the notification, the tasks list and the
+  /// details before the trip even departs.
+  final String? tripCode;
+
+  /// The driver pressed «تم» after checking every shipment at the
+  /// source — the gate the source keeper needs before departing.
+  final bool driverCheckedSource;
+
+  /// Same check at the destination, before the destination
+  /// keeper can receive / complete the trip.
+  final bool driverCheckedDestination;
+
+  /// The code to show the keepers, whichever field carried it.
+  String? get code => tripCode ?? transferCode;
+
+  bool driverCheckedAt(DriverCheckStage stage) => switch (stage) {
+    DriverCheckStage.source => driverCheckedSource,
+    DriverCheckStage.destination => driverCheckedDestination,
+  };
+
+  /// The check stage the trip's status calls for, if any.
+  DriverCheckStage? get checkStage => switch (status) {
+    TripStatus.scheduled => DriverCheckStage.source,
+    TripStatus.inProgress => DriverCheckStage.destination,
+    _ => null,
+  };
+
   /// Branch names as carried by the resource, when present.
   final String? sourceBranchName;
   final String? destinationBranchName;
@@ -240,6 +307,9 @@ class DriverTrip extends Equatable {
     DateTime? arrivedAt,
     List<TripShipment>? shipments,
     String? transferCode,
+    String? tripCode,
+    bool? driverCheckedSource,
+    bool? driverCheckedDestination,
   }) => DriverTrip(
     id: id,
     tripNumber: tripNumber,
@@ -251,6 +321,10 @@ class DriverTrip extends Equatable {
     totalWeight: totalWeight,
     kind: kind,
     transferCode: transferCode ?? this.transferCode,
+    tripCode: tripCode ?? this.tripCode,
+    driverCheckedSource: driverCheckedSource ?? this.driverCheckedSource,
+    driverCheckedDestination:
+        driverCheckedDestination ?? this.driverCheckedDestination,
     sourceBranchName: sourceBranchName,
     destinationBranchName: destinationBranchName,
     vehiclePlate: vehiclePlate,
@@ -366,7 +440,18 @@ class DriverTrip extends Equatable {
         unweighedCount: unweighedCount,
       ),
       kind: isTransfer ? TripKind.branchTransfer : TripKind.intercity,
-      transferCode: json['transfer_code']?.toString(),
+      transferCode: _tripCodeOf(json['transfer_code']),
+      tripCode: _tripCodeOf(
+        json['trip_code'] ??
+            json['otp_code'] ??
+            json['trip_otp'] ??
+            json['otp'] ??
+            json['handover_code'] ??
+            json['verification_code'] ??
+            json['code'],
+      ),
+      driverCheckedSource: _checkedFor(json, DriverCheckStage.source),
+      driverCheckedDestination: _checkedFor(json, DriverCheckStage.destination),
       sourceBranchName: _branchName(
         json['source_branch'],
         json['source_branch_name'],
@@ -437,6 +522,79 @@ class DriverTrip extends Equatable {
     return null;
   }
 
+  /// A plausible trip code: 4–8 digits, possibly embedded in a
+  /// labelled string («رمز الرحلة: 482916»). Anything else (a
+  /// status word, a trip number) is not a code.
+  static String? _tripCodeOf(Object? value) {
+    if (value == null) return null;
+    final text = value.toString().trim();
+    if (RegExp(r'^\d{4,8}$').hasMatch(text)) return text;
+    return RegExp(r'(\d{6})').firstMatch(text)?.group(1);
+  }
+
+  /// `driver_checked` for one stage, defensively: stage-specific
+  /// booleans/timestamps, a nested `driver_check` object, or the
+  /// generic `driver_checked` / `driver_checked_at` read against
+  /// the trip's current stage (scheduled → source, in progress →
+  /// destination).
+  static bool _checkedFor(Map<String, dynamic> json, DriverCheckStage stage) {
+    final stageKeys = switch (stage) {
+      DriverCheckStage.source => const [
+        'driver_checked_source',
+        'source_driver_checked',
+        'driver_source_checked',
+        'driver_checked_at_source',
+        'source_driver_checked_at',
+        'driver_source_checked_at',
+        'pickup_driver_checked',
+        'driver_checked_pickup_at',
+      ],
+      DriverCheckStage.destination => const [
+        'driver_checked_destination',
+        'destination_driver_checked',
+        'driver_destination_checked',
+        'driver_checked_at_destination',
+        'destination_driver_checked_at',
+        'driver_destination_checked_at',
+        'delivery_driver_checked',
+        'driver_checked_delivery_at',
+      ],
+    };
+    for (final key in stageKeys) {
+      if (_truthy(json[key])) return true;
+    }
+    for (final key in const ['driver_check', 'driver_checks', 'checks']) {
+      final nested = json[key];
+      if (nested is Map) {
+        final stageMap = nested[stage.value];
+        if (stageMap is Map &&
+            (_truthy(stageMap['checked']) ||
+                _truthy(stageMap['driver_checked']) ||
+                _truthy(stageMap['checked_at']))) {
+          return true;
+        }
+        if (_truthy(nested['${stage.value}_checked']) ||
+            _truthy(nested['${stage.value}_checked_at'])) {
+          return true;
+        }
+      }
+    }
+    // Generic flag: it describes the stage the trip is in now.
+    final status = TripStatus.fromValue(json['status']?.toString());
+    final currentStage = switch (status) {
+      TripStatus.scheduled => DriverCheckStage.source,
+      TripStatus.inProgress => DriverCheckStage.destination,
+      _ => null,
+    };
+    if (currentStage == stage &&
+        (_truthy(json['driver_checked']) ||
+            _truthy(json['driver_checked_at']) ||
+            _truthy(json['checked_by_driver']))) {
+      return true;
+    }
+    return false;
+  }
+
   static String? _branchName(Object? branch, Object? flatName) {
     if (branch is Map) {
       final name = branch['name']?.toString();
@@ -469,6 +627,9 @@ class DriverTrip extends Equatable {
     totalWeight,
     kind,
     transferCode,
+    tripCode,
+    driverCheckedSource,
+    driverCheckedDestination,
     sourceBranchName,
     destinationBranchName,
     vehiclePlate,
@@ -514,7 +675,11 @@ class DepartResult extends Equatable {
       );
     }
     final trip = DriverTrip.fromJson(Map<String, dynamic>.from(tripJson));
-    final otp = json['otp_code']?.toString() ?? trip.transferCode ?? '';
+    final otp =
+        json['otp_code']?.toString() ??
+        json['trip_code']?.toString() ??
+        trip.code ??
+        '';
     if (otp.isEmpty) {
       throw ServerException(
         const ErrorModel(statusCode: 0, message: 'حدث خطأ، حاول مجدداً.'),

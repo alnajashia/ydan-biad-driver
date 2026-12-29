@@ -312,6 +312,15 @@ class _TaskRow extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+          if (trip.code != null && trip.checkStage != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            TripCodeBanner(code: trip.code!, compact: true),
+          ],
+          if (trip.checkStage != null &&
+              trip.driverCheckedAt(trip.checkStage!)) ...[
+            const SizedBox(height: AppSpacing.sm),
+            const StatusChip(label: 'تم فحص الشحنات', icon: Icons.check),
+          ],
         ],
       ),
     );
@@ -372,6 +381,10 @@ class _NextTripCard extends StatelessWidget {
               ],
             ),
           ),
+          if (trip.code != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            TripCodeBanner(code: trip.code!),
+          ],
         ],
       ),
     );

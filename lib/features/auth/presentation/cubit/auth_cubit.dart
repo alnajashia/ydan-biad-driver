@@ -26,6 +26,7 @@ class AuthCubit extends Cubit<AuthState> {
   // Double-submit guards for login/logout/restore.
   bool _restoring = false;
   bool _loggingOut = false;
+  bool _refreshingUser = false;
 
   /// Ticks the HTTP 429 wait down one second at a time.
   Timer? _retryTimer;
@@ -58,6 +59,33 @@ class AuthCubit extends Cubit<AuthState> {
       emit(AuthUnauthenticated(error: ErrorMessages.accountSuspendedNotice));
     } else {
       emit(const AuthUnauthenticated());
+    }
+  }
+
+  /// Re-reads the signed-in user from the server (GET /me via
+  /// the restore path, which also re-caches him). Called when the
+  /// settings/profile tab opens and on pull-to-refresh there, so
+  /// «الموقع الحالي» and متاح/في رحلة reflect the latest
+  /// warehouse-keeper OTP handover instead of the login-time copy.
+  /// A failed/offline refresh keeps the current user untouched.
+  Future<void> refreshCurrentUser() async {
+    if (_refreshingUser || state is! AuthAuthenticated) return;
+    _refreshingUser = true;
+    try {
+      final restored = await _restoreSession(const NoParams());
+      final user = restored.valueOrNull;
+      if (state is! AuthAuthenticated) return;
+      if (user != null) {
+        if (user != currentUser) emit(AuthAuthenticated(user));
+      } else if (SessionGuard.isLatched) {
+        emit(AuthUnauthenticated(error: ErrorMessages.accountSuspendedNotice));
+      }
+      // user == null without a suspension latch: keep the current
+      // session rather than kicking the driver out on a hiccup.
+    } catch (_) {
+      // Keep the current user; the next open/refresh retries.
+    } finally {
+      _refreshingUser = false;
     }
   }
 

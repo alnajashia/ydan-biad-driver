@@ -200,35 +200,24 @@ class _NotificationCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(n.body, style: theme.textTheme.bodyMedium),
-                // The depart notification carries the trip OTP
-                // («رمز الرحلة: 482916») — surface it so the driver
-                // can re-read the code here if the local copy is gone.
+                // The trip notification carries the ONE trip code
+                // (same code for the source and destination
+                // keepers) — prominent, with the trip number.
+                if (n.displayTripNumber != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'رحلة ${n.displayTripNumber}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
                 if (n.tripOtp != null) ...[
                   const SizedBox(height: AppSpacing.sm),
-                  Container(
+                  KeyedSubtree(
                     key: const ValueKey('trip-otp-chip'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.sm,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: AppRadius.borderMd,
-                    ),
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          const TextSpan(text: 'رمز الرحلة: '),
-                          TextSpan(
-                            text: n.tripOtp!,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: TripCodeBanner(code: n.tripOtp!),
                   ),
                 ],
                 if (n.createdAt != null) ...[

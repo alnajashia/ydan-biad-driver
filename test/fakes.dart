@@ -97,6 +97,8 @@ Map<String, dynamic> tripJson({
   double totalWeight = 6.8,
   bool withShipments = false,
   DateTime? createdAt,
+  String? tripCode,
+  bool driverChecked = false,
 }) {
   return {
     'id': id,
@@ -107,6 +109,8 @@ Map<String, dynamic> tripJson({
     'created_by_employee_id': 3,
     'vehicle_id': 11,
     'status': status,
+    'trip_code': ?tripCode,
+    'driver_checked': ?(driverChecked ? true : null),
     'departed_at': status == 'in_progress' || status == 'completed'
         ? DateTime.now().toIso8601String()
         : null,
@@ -256,6 +260,9 @@ class FakeDriverRepository implements DriverRepository {
   final List<int> arrivedIds = [];
   final List<String> arrivedCodes = [];
   final Map<int, String> departOtpCodes = {};
+  final List<({int id, DriverCheckStage stage, List<int> shipmentIds})>
+  driverChecks = [];
+  Failure? driverCheckFailure;
 
   @override
   Future<Result<List<DriverTrip>>> trips({TripStatus? status}) async {
@@ -321,6 +328,30 @@ class FakeDriverRepository implements DriverRepository {
     );
     tripsData[index] = updated;
     return updated;
+  }
+
+  @override
+  Future<Result<DriverTrip>> confirmDriverCheck(
+    int id, {
+    TripKind kind = TripKind.intercity,
+    required DriverCheckStage stage,
+    required List<int> shipmentIds,
+  }) async {
+    if (driverCheckFailure != null) {
+      return ResultFailure(driverCheckFailure!);
+    }
+    driverChecks.add((id: id, stage: stage, shipmentIds: shipmentIds));
+    final index = tripsData.indexWhere((t) => t.id == id && t.kind == kind);
+    final updated = tripsData[index].copyWith(
+      driverCheckedSource: stage == DriverCheckStage.source
+          ? true
+          : tripsData[index].driverCheckedSource,
+      driverCheckedDestination: stage == DriverCheckStage.destination
+          ? true
+          : tripsData[index].driverCheckedDestination,
+    );
+    tripsData[index] = updated;
+    return Success(updated);
   }
 
   @override

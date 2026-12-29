@@ -112,6 +112,37 @@ class DriverRemoteDataSource {
     return DriverTrip.fromJson(_tripOf(response));
   }
 
+  /// «تم» — POST the driver's shipment check (Ahmed, 2026-12-29;
+  /// backend contract merged the same day):
+  /// `POST /driver/trips/{id}/confirm-shipments` (transfer:
+  /// `/driver/transfer-trips/{id}/confirm-shipments`) with
+  /// `{checked_shipment_ids: [all]}`. The source keeper cannot
+  /// depart until the source check lands; the destination keeper
+  /// cannot receive until the destination check lands — the
+  /// server reads the stage from the trip's status.
+  ///
+  /// A response without a trip body re-reads the trip so the UI
+  /// shows the server's own checked state.
+  Future<DriverTrip> confirmDriverCheck(
+    int id, {
+    TripKind kind = TripKind.intercity,
+    required DriverCheckStage stage,
+    required List<int> shipmentIds,
+  }) async {
+    final isTransfer = kind == TripKind.branchTransfer;
+    final response = await _client.post(
+      isTransfer
+          ? ApiEndpoints.driverTransferTripConfirmShipments(id)
+          : ApiEndpoints.driverTripConfirmShipments(id),
+      data: {'checked_shipment_ids': shipmentIds},
+    );
+    final tripJson = _tripJsonOf(response);
+    if (tripJson != null) return DriverTrip.fromJson(tripJson);
+    // Bare acknowledgement: re-read the trip for the server's
+    // checked state.
+    return trip(id, kind: kind);
+  }
+
   /// GET /driver/vehicle → `{"vehicles": [...]}` (200, possibly
   /// empty — the backend returns a list, not a single vehicle).
   Future<List<Vehicle>> vehicles() async {
@@ -141,12 +172,49 @@ class DriverRemoteDataSource {
   }
 
   Map<String, dynamic> _tripOf(Object? response) {
-    final map = _asMap(response);
-    final trip = map['trip'] ?? map['transfer_trip'];
-    if (trip is Map) return Map<String, dynamic>.from(trip);
+    final tripJson = _tripJsonOf(response);
+    if (tripJson != null) return tripJson;
     throw ServerException(
       const ErrorModel(statusCode: 0, message: 'حدث خطأ، حاول مجدداً.'),
     );
+  }
+
+  /// The trip object inside a response, defensively: `{trip}`,
+  /// `{transfer_trip}`, `{data: {...}}`, `{data: {trip}}`, or the
+  /// trip itself at the top level (it carries `trip_number`).
+  /// Sibling code/check fields beside the trip are merged in.
+  Map<String, dynamic>? _tripJsonOf(Object? response) {
+    if (response is! Map) return null;
+    final map = Map<String, dynamic>.from(response);
+    final data = map['data'];
+    final root = data is Map ? Map<String, dynamic>.from(data) : map;
+    final nested = root['trip'] ?? root['transfer_trip'];
+    final Map<String, dynamic> tripJson;
+    if (nested is Map) {
+      tripJson = Map<String, dynamic>.from(nested);
+    } else if (root.containsKey('trip_number') || root.containsKey('status')) {
+      // A bare acknowledgement has neither; a flat trip has both.
+      if (!root.containsKey('trip_number')) return null;
+      tripJson = root;
+    } else {
+      return null;
+    }
+    for (final key in const [
+      'trip_code',
+      'otp_code',
+      'transfer_code',
+      'driver_checked',
+      'driver_checked_at',
+      'driver_checked_source',
+      'driver_checked_destination',
+      'source_driver_checked_at',
+      'destination_driver_checked_at',
+    ]) {
+      if (!tripJson.containsKey(key) && root.containsKey(key)) {
+        tripJson[key] = root[key];
+      }
+    }
+    return tripJson;
   }
 
   Map<String, dynamic> _asMap(Object? response) {

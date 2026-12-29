@@ -25,12 +25,27 @@ class AuthSession {
 
   factory AuthSession.fromJson(Map<String, dynamic> json) {
     final user = json[AuthKeys.user];
+    final userJson = user is Map
+        ? Map<String, dynamic>.from(user)
+        : <String, dynamic>{};
+    // Current location / availability may ride beside `user`
+    // instead of inside it (2026-12-29) — keep them with the user
+    // so the cached copy carries them too.
+    for (final key in const [
+      UserKeys.currentLocation,
+      UserKeys.availability,
+      'availability_status',
+      'availability_label',
+      'driver',
+      'employee',
+      'profile',
+    ]) {
+      if (!userJson.containsKey(key) && json.containsKey(key)) {
+        userJson[key] = json[key];
+      }
+    }
     return AuthSession(
-      userJson: user is Map<String, dynamic>
-          ? user
-          : (user is Map
-                ? Map<String, dynamic>.from(user)
-                : <String, dynamic>{}),
+      userJson: userJson,
       accessToken: json[AuthKeys.accessToken]?.toString() ?? '',
       refreshToken: json[AuthKeys.refreshToken]?.toString() ?? '',
       tokenType: json[AuthKeys.tokenType]?.toString() ?? 'Bearer',

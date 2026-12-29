@@ -91,6 +91,59 @@ class TripDetailsCubit extends Cubit<TripDetailsState> {
     );
   }
 
+  /// «تم» — send the driver's shipment check for [stage] to the
+  /// server (`driver_checked`). Only a server success marks the
+  /// stage checked here; a failure surfaces and the keeper's
+  /// gate stays shut. Single-press: a second tap while in flight
+  /// does nothing.
+  Future<void> confirmDriverCheck({
+    required DriverCheckStage stage,
+    required List<int> shipmentIds,
+  }) async {
+    final current = state;
+    if (current is! TripDetailsLoaded || current.submitting) return;
+    if (current.trip.driverCheckedAt(stage)) return;
+    emit(current.copyWith(submitting: true, clearActionError: true));
+    final result = await _repository.confirmDriverCheck(
+      tripId,
+      kind: kind,
+      stage: stage,
+      shipmentIds: shipmentIds,
+    );
+    final latest = state;
+    if (latest is! TripDetailsLoaded) return;
+    result.fold(
+      (failure) => emit(
+        latest.copyWith(
+          submitting: false,
+          actionError: _actionErrorText(failure.message, failure.fieldErrors),
+        ),
+      ),
+      (trip) {
+        // The server accepted the check. If its response did not
+        // echo the flag under a name we parse, the success itself
+        // is the truth for this stage.
+        final checked = trip.driverCheckedAt(stage)
+            ? trip
+            : trip.copyWith(
+                driverCheckedSource: stage == DriverCheckStage.source
+                    ? true
+                    : trip.driverCheckedSource,
+                driverCheckedDestination: stage == DriverCheckStage.destination
+                    ? true
+                    : trip.driverCheckedDestination,
+              );
+        emit(
+          latest.copyWith(
+            trip: checked,
+            submitting: false,
+            completedAction: TripAction.driverCheck,
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> arrive({required String code}) async {
     // A transfer trip is completed by the destination warehouse
     // keeper confirming the code — never by the driver himself.
@@ -148,6 +201,10 @@ class TripDetailsCubit extends Cubit<TripDetailsState> {
         'أدخل رمز الرحلة المكوّن من 6 أرقام لإنهاء الرحلة.',
       'The code field must be 6 characters.' =>
         'رمز الرحلة يجب أن يتكوّن من 6 أرقام.',
+      'The driver has not checked the shipments yet.' =>
+        'لم يتم تأكيد فحص الشحنات بعد. حدّد كل الشحنات واضغط «تم».',
+      'Driver check is required before departure.' =>
+        'يلزم تأكيد فحص الشحنات قبل بدء الرحلة. حدّد كل الشحنات واضغط «تم».',
       _ => raw,
     };
   }

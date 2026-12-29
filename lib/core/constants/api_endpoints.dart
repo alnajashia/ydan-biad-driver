@@ -19,11 +19,13 @@ abstract final class ApiEndpoints {
   static const String logout = '/logout';
   static const String logoutAll = '/logout-all';
 
-  /// Current user as a UserResource (`{"data": {...}}`).
-  /// NOTE: `/me` also exists in the backend routes but its controller
-  /// method is missing on backend main — prefer this endpoint.
-  static const String currentUser = '/user';
+  /// Current user. GET /me is canonical (backend merged
+  /// 2026-12-29): `{user: {..., current_location: {city_name,
+  /// district_name, branch_name}, availability_status,
+  /// availability_label}}`. GET /user is the older shape, kept
+  /// only as a 404 fallback.
   static const String me = '/me';
+  static const String currentUser = '/user';
 
   // Users — admin only (role:admin), accounts must be active
   static const String users = '/users';
@@ -38,6 +40,16 @@ abstract final class ApiEndpoints {
   // Driver self-service (role:driver) — my trips and my vehicle(s).
   static const String driverTrips = '/driver/trips';
   static String driverTripById(Object id) => '/driver/trips/$id';
+
+  /// Driver shipment check («تم», Ahmed 2026-12-29): POST
+  /// {checked_shipment_ids: [all]}. The source keeper cannot
+  /// depart the trip until the source check lands; the
+  /// destination keeper cannot receive it until the destination
+  /// check lands (the server reads the stage from the trip).
+  static String driverTripConfirmShipments(Object id) =>
+      '/driver/trips/$id/confirm-shipments';
+  static String driverTransferTripConfirmShipments(Object id) =>
+      '/driver/transfer-trips/$id/confirm-shipments';
   static const String driverVehicle = '/driver/vehicle';
 
   // Flexible branch-to-branch transfer trips assigned to this
