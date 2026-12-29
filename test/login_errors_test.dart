@@ -219,7 +219,7 @@ void main() {
       );
       expect(
         mapLoginExceptionToFailure(const RequestTimeoutException()).message,
-        'انتهت مهلة الاتصال بالخادم، حاول مجدداً.',
+        'انتهت مهلة الاتصال، حاول مجدداً.',
       );
     });
 
@@ -277,7 +277,7 @@ void main() {
           const ErrorModel(statusCode: 500, message: 'Server Error'),
         ),
       );
-      expect(failure.message, 'حدث خطأ في الخادم، حاول لاحقاً.');
+      expect(failure.message, 'حدث خطأ، حاول لاحقاً.');
     });
 
     test('backend Arabic message is shown as-is', () {
