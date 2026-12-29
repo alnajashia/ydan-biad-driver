@@ -91,9 +91,7 @@ class DriverRemoteDataSource {
       throw ServerException(
         const ErrorModel(
           statusCode: 0,
-          message:
-              'هذه الرحلة تبدأ بتسليم أمين مخزن فرع المصدر للشحنات، '
-              'حدّث الحالة بعد الاستلام منه.',
+          message: 'بانتظار تسليم الشحنات من أمين مخزن فرع المصدر',
         ),
       );
     }

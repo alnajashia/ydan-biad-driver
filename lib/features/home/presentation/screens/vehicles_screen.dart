@@ -34,10 +34,7 @@ class VehiclesScreen extends StatelessWidget {
                 message: message,
                 onRetry: () => context.read<VehiclesCubit>().load(),
               ),
-              VehiclesLoaded(:final vehicles) => _buildList(
-                context,
-                vehicles,
-              ),
+              VehiclesLoaded(:final vehicles) => _buildList(context, vehicles),
             };
           },
         ),
@@ -60,9 +57,7 @@ class VehiclesScreen extends StatelessWidget {
               padding: EdgeInsets.only(top: AppSpacing.xxl),
               child: AppEmptyView(
                 icon: Icons.directions_car_outlined,
-                message:
-                    'لا توجد مركبات مسجلة باسمك بعد.\n'
-                    'تُسجَّل المركبات من قبل الإدارة.',
+                message: 'لا توجد مركبات مسجلة باسمك بعد',
               ),
             )
           else ...[

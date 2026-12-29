@@ -103,10 +103,7 @@ class _VerificationContentState extends State<_VerificationContent> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('بدء الرحلة'),
-        content: const Text(
-          'بدء الرحلة الآن؟ ستستلم الشحنات من أمين مخزن فرع المصدر '
-          'وتتحول إلى «في الطريق إلى فرع الوجهة».',
-        ),
+        content: const Text('بدء الرحلة الآن؟'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),

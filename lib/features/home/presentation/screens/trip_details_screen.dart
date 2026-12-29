@@ -253,12 +253,6 @@ class _TripDetailsView extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  const Text(
-                    'توجّه إلى أمين مخزن فرع المصدر لاستلام الشحنات. '
-                    'بعد تسليمه ستظهر هنا حالة «قيد الإنجاز» ورمز '
-                    'التسليم الذي تعطيه لأمين مخزن فرع الوجهة.',
-                  ),
                 ],
               ),
             ),
@@ -292,12 +286,8 @@ class _TripDetailsView extends StatelessWidget {
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     trip.isTransfer
-                        ? 'سلّم الشحنات لأمين مخزن فرع الوجهة واعرض عليه '
-                              'هذا الرمز ليؤكد الاستلام. تبقى الرحلة '
-                              '«قيد الإنجاز» حتى يؤكد الاستلام.'
-                        : 'اعرض هذا الرمز على أمين مخزن فرع المصدر '
-                              'ليتحقق منه ويسلّمك الشحنات، وستعطي نفس '
-                              'الرمز لأمين مخزن فرع الوجهة عند التسليم.',
+                        ? 'اعرض هذا الرمز على أمين مخزن فرع الوجهة'
+                        : 'اعرض هذا الرمز على أمين مخزن فرع المصدر',
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Center(
@@ -608,11 +598,7 @@ class _ArriveCodeDialogState extends State<_ArriveCodeDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'وصلت إلى فرع الوجهة؟ أدخل رمز الرحلة الذي حصلت '
-              'عليه عند بدء الرحلة ${widget.trip.tripNumber} — سيحوّل '
-              'إنهاء الرحلة شحناتها إلى «في فرع الوجهة».',
-            ),
+            Text('أدخل رمز الرحلة ${widget.trip.tripNumber}'),
             const SizedBox(height: AppSpacing.lg),
             OtpCodeField(
               label: 'رمز الرحلة',
