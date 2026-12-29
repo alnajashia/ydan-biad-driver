@@ -85,10 +85,10 @@ void main() {
 
       expect(find.text('الرحلة النشطة / القادمة'), findsOneWidget);
       expect(find.text('رحلة TRP-000105'), findsOneWidget);
-      expect(find.text('تبدأ قريباً'), findsOneWidget);
-      expect(find.text('رحلات سابقة (مكتملة)'), findsOneWidget);
+      expect(find.text('لم تُنجز'), findsWidgets);
+      expect(find.text('رحلات سابقة (منجزة)'), findsOneWidget);
       expect(find.text('رحلة TRP-000104 • اليوم'), findsOneWidget);
-      expect(find.text('مكتملة'), findsWidgets);
+      expect(find.text('منجزة'), findsWidgets);
     });
 
     testWidgets('empty state when the driver has no trips', (tester) async {
@@ -145,7 +145,7 @@ void main() {
       );
 
       final completedChip = find.ancestor(
-        of: find.textContaining('مكتملة'),
+        of: find.textContaining('منجزة'),
         matching: find.byType(ChoiceChip),
       );
       await tester.ensureVisible(completedChip);
@@ -188,7 +188,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('التحقق من الشحنات'), findsWidgets);
-        expect(find.text('فحص فرع المصدر'), findsOneWidget);
+        expect(find.text('فحص فرع الإرسال'), findsOneWidget);
         expect(find.text(kTripOtp), findsOneWidget);
         expect(find.text('تم التحقق من 0 من 3'), findsOneWidget);
         final doneButton = find.widgetWithText(ElevatedButton, 'تم');
@@ -212,7 +212,7 @@ void main() {
 
         // Back on the details: checked, waiting for the source keeper.
         expect(find.text('تم فحص الشحنات'), findsOneWidget);
-        expect(find.text('بانتظار أمين مخزن فرع المصدر'), findsOneWidget);
+        expect(find.text('بانتظار أمين مخزن فرع الإرسال'), findsOneWidget);
         expect(find.text(kTripOtp), findsOneWidget);
       },
     );
@@ -275,7 +275,7 @@ void main() {
       expect(find.text('قيد الإنجاز'), findsWidgets);
       expect(find.text(kTripOtp), findsOneWidget);
       expect(
-        find.text('اعرض نفس الرمز على أمين مخزن فرع الوجهة'),
+        find.text('اعرض نفس الرمز على أمين مخزن فرع التسليم'),
         findsOneWidget,
       );
       expect(find.text('إنهاء الرحلة / الوصول'), findsNothing);
@@ -283,7 +283,7 @@ void main() {
       await tester.scrollUntilVisible(find.text('التحقق من الشحنات'), 200);
       await tester.tap(find.text('التحقق من الشحنات'));
       await tester.pumpAndSettle();
-      expect(find.text('فحص فرع الوجهة'), findsOneWidget);
+      expect(find.text('فحص فرع التسليم'), findsOneWidget);
       await tester.tap(find.text('تحديد الكل'));
       await tester.pump();
       await tester.tap(find.widgetWithText(ElevatedButton, 'تم'));
@@ -291,7 +291,7 @@ void main() {
 
       expect(driver.driverChecks.single.stage, DriverCheckStage.destination);
       expect(driver.arrivedIds, isEmpty);
-      expect(find.text('بانتظار أمين مخزن فرع الوجهة'), findsOneWidget);
+      expect(find.text('بانتظار أمين مخزن فرع التسليم'), findsOneWidget);
     });
   });
 
@@ -315,11 +315,11 @@ void main() {
         ),
       );
 
-      expect(find.text('مركباتي المسجلة'), findsOneWidget);
+      expect(find.textContaining('مركباتي المسجلة'), findsOneWidget);
       expect(find.text('Toyota Hiace'), findsOneWidget);
       expect(find.text('فان • لوحة 12345'), findsOneWidget);
       expect(find.text('حمولة 1200 كجم'), findsOneWidget);
-      expect(find.text('نشطة'), findsOneWidget);
+      expect(find.text('تعمل'), findsWidgets);
     });
 
     testWidgets('honest empty state when no vehicle is registered', (
@@ -379,7 +379,7 @@ void main() {
           title: 'بدأت الرحلة TRP-000105',
           body:
               'رمز الرحلة: $kTripOtp. أظهر هذا الرمز عند استلام الشحنات '
-              'من الفرع المصدر وعند تسليمها في فرع الوجهة.',
+              'من فرع الإرسال وعند تسليمها في فرع التسليم.',
           isRead: false,
           createdAt: DateTime.now(),
         ),

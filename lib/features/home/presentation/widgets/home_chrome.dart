@@ -137,7 +137,7 @@ class InfoBox extends StatelessWidget {
   }
 }
 
-/// Small pill chip («تبدأ قريباً», «حساب نشط», «✓ مكتملة»…).
+/// Small pill chip («تبدأ قريباً», «حساب نشط», «✓ منجزة»…).
 class StatusChip extends StatelessWidget {
   const StatusChip({
     super.key,
@@ -163,7 +163,7 @@ class StatusChip extends StatelessWidget {
         color: background,
         borderRadius: AppRadius.borderPill,
       ),
-      // A long label («في الطريق إلى فرع الوجهة») ellipsizes when
+      // A long label («في الطريق إلى فرع التسليم») ellipsizes when
       // the parent bounds the chip, instead of overflowing the row.
       child: LayoutBuilder(
         builder: (context, constraints) {

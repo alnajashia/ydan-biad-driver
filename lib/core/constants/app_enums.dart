@@ -1,3 +1,5 @@
+import '../reference/reference_data.dart';
+
 /// Mirrors of the backend's PHP enums (app/Features/Users/Domain/Enums)
 /// with their exact string values and Arabic display labels.
 enum Gender {
@@ -44,9 +46,13 @@ enum UserStatus {
   inactive('inactive', 'غير مفعّل'),
   suspended('suspended', 'موقوف');
 
-  const UserStatus(this.value, this.label);
+  const UserStatus(this.value, this.bundledLabel);
   final String value;
-  final String label;
+  final String bundledLabel;
+
+  /// Reference-payload label when cached, bundled Arabic otherwise.
+  String get label =>
+      ReferenceData.current?.accountLabel(value) ?? bundledLabel;
 
   static UserStatus? fromValue(Object? v) =>
       values.where((e) => e.value == v).firstOrNull;
@@ -57,14 +63,18 @@ enum UserStatus {
 /// Mirror of the backend's `TripStatus` enum
 /// (app/Features/Trips/Domain/Enums) with Arabic display labels.
 enum TripStatus {
-  scheduled('scheduled', 'مجدولة'),
+  scheduled('scheduled', 'لم تُنجز'),
   inProgress('in_progress', 'قيد الإنجاز'),
-  completed('completed', 'مكتملة'),
+  completed('completed', 'منجزة'),
+  onHold('on_hold', 'معلقة'),
   cancelled('cancelled', 'ملغاة');
 
-  const TripStatus(this.value, this.label);
+  const TripStatus(this.value, this.bundledLabel);
   final String value;
-  final String label;
+  final String bundledLabel;
+
+  /// Reference-payload label when cached, bundled Arabic otherwise.
+  String get label => ReferenceData.current?.taskLabel(value) ?? bundledLabel;
 
   static TripStatus? fromValue(Object? v) =>
       values.where((e) => e.value == v).firstOrNull;
@@ -76,16 +86,20 @@ enum ShipmentStatus {
   awaitingPickup('awaiting_pickup', 'عند المرسل'),
   toSourceBranch('to_source_branch', 'في طريقها إلى فرع الإرسال'),
   atSourceBranch('at_source_branch', 'في فرع الإرسال'),
-  inTransit('in_transit', 'في الطريق إلى فرع الوجهة'),
-  atDestinationBranch('at_destination_branch', 'في فرع الوجهة'),
+  inTransit('in_transit', 'في الطريق إلى فرع التسليم'),
+  atDestinationBranch('at_destination_branch', 'في فرع التسليم'),
   outForDelivery('out_for_delivery', 'في طريقها إلى المستلم'),
   delivered('delivered', 'تم التسليم'),
   cancelled('cancelled', 'ملغاة'),
   onHold('on_hold', 'معلقة');
 
-  const ShipmentStatus(this.value, this.label);
+  const ShipmentStatus(this.value, this.bundledLabel);
   final String value;
-  final String label;
+  final String bundledLabel;
+
+  /// Reference-payload label when cached, bundled Arabic otherwise.
+  String get label =>
+      ReferenceData.current?.shipmentLabel(value) ?? bundledLabel;
 
   static ShipmentStatus? fromValue(Object? v) =>
       values.where((e) => e.value == v).firstOrNull;
@@ -94,32 +108,44 @@ enum ShipmentStatus {
 /// Mirror of the backend's `VehicleType` enum
 /// (app/Features/Fleet/Domain/Enums) with Arabic display labels.
 enum VehicleType {
-  truck('truck', 'شاحنة نقل'),
+  truck('truck', 'شاحنة'),
+  hilux('hilux', 'هيلوكس'),
   van('van', 'فان'),
   pickup('pickup', 'بيك أب'),
   motorcycle('motorcycle', 'دراجة نارية');
 
-  const VehicleType(this.value, this.label);
+  const VehicleType(this.value, this.bundledLabel);
   final String value;
-  final String label;
+  final String bundledLabel;
+
+  /// Reference catalog name when cached, bundled Arabic otherwise.
+  String get label =>
+      ReferenceData.current?.vehicleTypeLabel(value) ?? bundledLabel;
 
   static VehicleType? fromValue(Object? v) =>
       values.where((e) => e.value == v).firstOrNull;
 }
 
-/// Mirror of the backend's `VehicleStatus` enum
-/// (app/Features/Fleet/Domain/Enums) with Arabic display labels.
+/// A vehicle has exactly two states (Ahmed, 2026-12-29): تعمل
+/// (`active`) or لا تعمل (`inactive` — faulty/broken). Any number
+/// of the driver's vehicles may be تعمل at the same time. The
+/// legacy backend value `maintenance` reads as لا تعمل and is
+/// never sent back.
 enum VehicleStatus {
-  active('active', 'نشطة'),
-  maintenance('maintenance', 'في الصيانة'),
-  inactive('inactive', 'غير نشطة');
+  active('active', 'تعمل'),
+  inactive('inactive', 'لا تعمل');
 
   const VehicleStatus(this.value, this.label);
   final String value;
   final String label;
 
-  static VehicleStatus? fromValue(Object? v) =>
-      values.where((e) => e.value == v).firstOrNull;
+  bool get isWorking => this == VehicleStatus.active;
+
+  static VehicleStatus? fromValue(Object? v) => switch (v?.toString()) {
+    'active' => VehicleStatus.active,
+    'inactive' || 'maintenance' => VehicleStatus.inactive,
+    _ => null,
+  };
 }
 
 /// The driver's availability as the server records it (Ahmed,

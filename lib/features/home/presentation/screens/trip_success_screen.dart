@@ -82,8 +82,8 @@ class TripSuccessScreen extends StatelessWidget {
                       const SizedBox(height: AppSpacing.sm),
                       Text(
                         trip.isTransfer
-                            ? 'اعرض هذا الرمز على أمين مخزن فرع الوجهة'
-                            : 'اعرض هذا الرمز على أمين مخزن فرع المصدر',
+                            ? 'اعرض هذا الرمز على أمين مخزن فرع التسليم'
+                            : 'اعرض هذا الرمز على أمين مخزن فرع الإرسال',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w700,

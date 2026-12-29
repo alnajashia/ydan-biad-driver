@@ -123,8 +123,8 @@ void main() {
           'عند المرسل',
           'في طريقها إلى فرع الإرسال',
           'في فرع الإرسال',
-          'في الطريق إلى فرع الوجهة',
-          'في فرع الوجهة',
+          'في الطريق إلى فرع التسليم',
+          'في فرع التسليم',
           'في طريقها إلى المستلم',
           'تم التسليم',
           'ملغاة',
@@ -132,8 +132,12 @@ void main() {
         ],
       );
       expect(VehicleType.motorcycle.value, 'motorcycle');
+      // Exactly تعمل / لا تعمل; legacy maintenance reads لا تعمل.
+      expect(VehicleStatus.fromValue('active'), VehicleStatus.active);
+      expect(VehicleStatus.active.label, 'تعمل');
+      expect(VehicleStatus.inactive.label, 'لا تعمل');
       expect(VehicleStatus.fromValue('maintenance'),
-          VehicleStatus.maintenance);
+          VehicleStatus.inactive);
     });
   });
 

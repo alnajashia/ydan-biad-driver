@@ -36,7 +36,7 @@ void main() {
       mapExceptionToFailure(
         _v('status', 'Only a scheduled trip can depart.'),
       ).message,
-      contains('ليست مجدولة'),
+      contains('ليست في حالة «لم تُنجز»'),
     );
     expect(
       mapExceptionToFailure(

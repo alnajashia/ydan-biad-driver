@@ -49,6 +49,7 @@ class _ThrowingApiClient implements ApiClient {
     Map<String, dynamic>? queryParameters,
     bool public = false,
     CancelToken? cancelToken,
+    Map<String, String>? headers,
   }) async => throw error;
 
   @override

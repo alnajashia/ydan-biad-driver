@@ -76,8 +76,8 @@ void main() {
     final activeTop = tester.getTopLeft(find.text('TRP-000105')).dy;
     final doneTop = tester.getTopLeft(find.text('TRP-000104')).dy;
     expect(activeTop, lessThan(doneTop));
-    expect(find.text('مجدولة'), findsWidgets);
-    expect(find.text('مكتملة'), findsWidgets);
+    expect(find.text('لم تُنجز'), findsWidgets);
+    expect(find.text('منجزة'), findsWidgets);
   });
 
   testWidgets('Home shows an honest empty state when no trip is upcoming', (

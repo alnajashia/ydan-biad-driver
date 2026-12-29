@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_states.dart';
+import '../../../../core/widgets/stale_notice.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../notifications/presentation/screens/notifications_screen.dart';
 import '../../domain/entities/driver_trip.dart';
@@ -182,6 +183,10 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (state.staleAt != null) ...[
+          StaleNotice(fetchedAt: state.staleAt),
+          const SizedBox(height: AppSpacing.lg),
+        ],
         const SectionTitle('ملخص الاسبوع'),
         const SizedBox(height: AppSpacing.md),
         Row(
@@ -197,7 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: _StatCard(
                 icon: Icons.check,
-                label: 'مكتملة',
+                label: 'منجزة',
                 value: '${state.weekCompletedCount}',
                 valueColor: AppColors.secondary,
               ),
@@ -230,7 +235,11 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: AppSpacing.md),
         if (next != null)
           Text(
-            next.isInProgress ? 'رحلة جارية الآن' : 'رحلة مجدولة بانتظار البدء',
+            next.isInProgress
+                ? 'رحلة قيد الإنجاز'
+                : next.isOnHold
+                ? 'رحلة معلقة'
+                : 'رحلة لم تُنجز بعد',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

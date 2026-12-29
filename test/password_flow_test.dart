@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ydan_biad_driver/core/offline/cached_data.dart';
 import 'package:ydan_biad_driver/core/errors/failure.dart';
 import 'package:ydan_biad_driver/core/network/api_client.dart';
 import 'package:ydan_biad_driver/core/utils/result.dart';
@@ -35,6 +36,7 @@ class _RecordingApiClient implements ApiClient {
     Map<String, dynamic>? queryParameters,
     bool public = false,
     CancelToken? cancelToken,
+    Map<String, String>? headers,
   }) async => null;
 
   @override
@@ -114,7 +116,8 @@ class _FakeAuthRepository implements AuthRepository {
   Future<Result<void>> logout() async => const Success(null);
 
   @override
-  Future<Result<AppUser?>> restoreSession() async => const Success(null);
+  Future<Result<CachedData<AppUser>?>> restoreSession() async =>
+      const Success(null);
 }
 
 Widget _host(Widget screen) {

@@ -25,6 +25,7 @@ class TripsLoaded extends TripsState {
     required this.branches,
     this.filter,
     this.query = '',
+    this.staleAt,
   });
 
   /// All of the driver's trips, newest first (server order).
@@ -37,6 +38,10 @@ class TripsLoaded extends TripsState {
   /// Search text on «رحلاتي» (trip number, branch, shipment
   /// tracking number); empty shows everything.
   final String query;
+
+  /// Set when these trips came from the offline cache: when the
+  /// copy was last fetched live (stale notice on home/tasks).
+  final DateTime? staleAt;
 
   bool matchesQuery(DriverTrip trip) {
     final q = query.trim().toLowerCase();
@@ -75,7 +80,14 @@ class TripsLoaded extends TripsState {
     final scheduled = trips
         .where((trip) => trip.status == TripStatus.scheduled)
         .toList();
-    if (scheduled.isEmpty) return null;
+    if (scheduled.isEmpty) {
+      // A held trip still needs its carrier: feature it so
+      // «استئناف» is reachable from home.
+      for (final trip in trips) {
+        if (trip.status == TripStatus.onHold) return trip;
+      }
+      return null;
+    }
     scheduled.sort((a, b) {
       final aDate = a.createdAt, bDate = b.createdAt;
       if (aDate == null || bDate == null) return 0;
@@ -103,9 +115,10 @@ class TripsLoaded extends TripsState {
   List<DriverTrip> get orderedTasks {
     int rank(DriverTrip trip) => switch (trip.status) {
       TripStatus.inProgress => 0,
-      TripStatus.scheduled => 1,
-      TripStatus.completed => 2,
-      TripStatus.cancelled => 3,
+      TripStatus.onHold => 1,
+      TripStatus.scheduled => 2,
+      TripStatus.completed => 3,
+      TripStatus.cancelled => 4,
     };
     final ordered = List<DriverTrip>.of(trips);
     ordered.sort((a, b) => rank(a).compareTo(rank(b)));
@@ -123,6 +136,7 @@ class TripsLoaded extends TripsState {
     branches: branches,
     filter: clearFilter ? null : (filter ?? this.filter),
     query: query ?? this.query,
+    staleAt: staleAt,
   );
 
   static bool _isThisWeek(DateTime? date) {
@@ -138,5 +152,5 @@ class TripsLoaded extends TripsState {
   }
 
   @override
-  List<Object?> get props => [trips, branches.byId, filter, query];
+  List<Object?> get props => [trips, branches.byId, filter, query, staleAt];
 }

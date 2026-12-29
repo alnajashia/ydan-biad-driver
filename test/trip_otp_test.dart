@@ -41,6 +41,7 @@ class FakeApiClient implements ApiClient {
     Map<String, dynamic>? queryParameters,
     bool public = false,
     CancelToken? cancelToken,
+    Map<String, String>? headers,
   }) => throw UnimplementedError(path);
 
   @override
@@ -149,7 +150,7 @@ void main() {
         id: 1,
         title: 'بدأت الرحلة TRP-000105',
         body:
-            'رمز الرحلة: 482916. أظهر هذا الرمز عند استلام الشحنات من الفرع المصدر وعند تسليمها في فرع الوجهة.',
+            'رمز الرحلة: 482916. أظهر هذا الرمز عند استلام الشحنات من فرع الإرسال وعند تسليمها في فرع التسليم.',
         isRead: false,
       );
       expect(n.tripOtp, '482916');
@@ -172,10 +173,7 @@ void main() {
         ShipmentStatus.fromValue('to_source_branch'),
         ShipmentStatus.toSourceBranch,
       );
-      expect(
-        ShipmentStatus.toSourceBranch.label,
-        'في طريقها إلى فرع الإرسال',
-      );
+      expect(ShipmentStatus.toSourceBranch.label, 'في طريقها إلى فرع الإرسال');
     });
 
     test('exception statuses carry Ahmed’s labels', () {
@@ -195,10 +193,12 @@ void main() {
         ],
         branches: BranchDirectory.fromList(kBranches),
       );
-      expect(
-        loaded.orderedTasks.map((t) => t.tripNumber).toList(),
-        ['TRP-2', 'TRP-1', 'TRP-3', 'TRP-4'],
-      );
+      expect(loaded.orderedTasks.map((t) => t.tripNumber).toList(), [
+        'TRP-2',
+        'TRP-1',
+        'TRP-3',
+        'TRP-4',
+      ]);
     });
   });
 }

@@ -276,6 +276,24 @@ abstract final class ErrorMessages {
       ('already canceled', 'هذه الشحنة ملغاة مسبقاً.'),
       ('shipment is on hold', 'هذه الشحنة معلقة حالياً، تواصل مع الفرع.'),
       (
+        'only a scheduled or in-progress trip can be put on hold',
+        'لا يمكن تعليق هذه الرحلة الآن، حدّث القائمة لترى حالتها الحالية.',
+      ),
+      (
+        'only an on-hold trip can be resumed',
+        'لا يمكن استئناف هذه الرحلة لأنها ليست معلقة الآن، حدّث القائمة.',
+      ),
+      ('trip is on hold', 'هذه الرحلة معلقة حالياً.'),
+      (
+        'only a current task can be put on hold',
+        'لا يمكن تعليق هذه المهمة الآن، حدّث القائمة لترى حالتها الحالية.',
+      ),
+      (
+        'only an on-hold task can be resumed',
+        'لا يمكن استئناف هذه المهمة لأنها ليست معلقة الآن، حدّث القائمة.',
+      ),
+      ('task is on hold', 'هذه المهمة معلقة حالياً.'),
+      (
         'not at the trip source branch',
         'هذه الشحنة ليست في فرع انطلاق الرحلة.',
       ),
@@ -285,23 +303,23 @@ abstract final class ErrorMessages {
       ),
       (
         'only a scheduled trip can depart',
-        'لا يمكن بدء هذه الرحلة لأنها ليست مجدولة الآن، حدّث القائمة.',
+        'لا يمكن بدء هذه الرحلة لأنها ليست في حالة «لم تُنجز» الآن، حدّث القائمة.',
       ),
       (
         'only a scheduled trip can be cancelled',
-        'لا يمكن إلغاء هذه الرحلة لأنها لم تعد مجدولة.',
+        'لا يمكن إلغاء هذه الرحلة لأنها لم تعد في حالة «لم تُنجز».',
       ),
       (
         'only a scheduled trip can be updated',
-        'لا يمكن تعديل هذه الرحلة لأنها لم تعد مجدولة.',
+        'لا يمكن تعديل هذه الرحلة لأنها لم تعد في حالة «لم تُنجز».',
       ),
       (
         'only a scheduled or cancelled trip can be deleted',
-        'لا يمكن حذف هذه الرحلة إلا إذا كانت مجدولة أو ملغاة.',
+        'لا يمكن حذف هذه الرحلة إلا إذا كانت «لم تُنجز» أو ملغاة.',
       ),
       (
         'only an in-progress trip can arrive',
-        'لا يمكن إنهاء هذه الرحلة لأنها ليست جارية الآن، حدّث القائمة.',
+        'لا يمكن إنهاء هذه الرحلة لأنها ليست «قيد الإنجاز» الآن، حدّث القائمة.',
       ),
       (
         'only a departed trip can be handed over',
@@ -310,15 +328,15 @@ abstract final class ErrorMessages {
       ('already handed over', 'تم تسليم هذه الرحلة إلى السائق مسبقاً.'),
       (
         'only be assigned to a scheduled trip',
-        'لا يمكن إضافة الشحنات إلا إلى رحلة مجدولة.',
+        'لا يمكن إضافة الشحنات إلا إلى رحلة «لم تُنجز».',
       ),
       (
         'only be removed from a scheduled trip',
-        'لا يمكن إزالة الشحنات إلا من رحلة مجدولة.',
+        'لا يمكن إزالة الشحنات إلا من رحلة «لم تُنجز».',
       ),
       (
         'destination branch must differ',
-        'فرع الوجهة يجب أن يختلف عن فرع الانطلاق.',
+        'فرع التسليم يجب أن يختلف عن فرع الإرسال.',
       ),
       ('must be a courier', 'المستخدم المُسند يجب أن يكون موصّلاً.'),
       ('must hold the driver role', 'المستخدم المُسند يجب أن يكون سائقاً.'),
@@ -342,7 +360,7 @@ abstract final class ErrorMessages {
       ),
       (
         'home delivery can only be requested once',
-        'لا يمكن طلب التوصيل إلى المنزل إلا بعد وصول الشحنة إلى فرع الوجهة.',
+        'لا يمكن طلب التوصيل إلى المنزل إلا بعد وصول الشحنة إلى فرع التسليم.',
       ),
       (
         'no active home delivery request',
@@ -363,7 +381,7 @@ abstract final class ErrorMessages {
       ('already been reviewed', 'تمت مراجعة هذا الطلب مسبقاً.'),
       (
         'assigned to an active trip and cannot be deleted',
-        'هذه السيارة مُسندة إلى رحلة جارية ولا يمكن حذفها.',
+        'هذه السيارة مُسندة إلى رحلة قيد الإنجاز ولا يمكن حذفها.',
       ),
       (
         'cannot delete a branch',

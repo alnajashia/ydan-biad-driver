@@ -2,6 +2,7 @@ import '../../../../core/constants/app_enums.dart';
 import '../../../../core/errors/error_messages.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_mapper.dart';
+import '../../../../core/offline/cached_data.dart';
 import '../../../../core/utils/result.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -121,7 +122,7 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Result<AppUser?>> restoreSession() async {
+  Future<Result<CachedData<AppUser>?>> restoreSession() async {
     bool hasSession;
     try {
       hasSession = await _local.hasSession;
@@ -147,12 +148,17 @@ class AuthRepositoryImpl implements AuthRepository {
         return const Success(null);
       }
       await _local.saveUser(fresh);
-      return Success(fresh);
+      return Success(CachedData.fresh(fresh));
     } catch (_) {
       // Offline or expired beyond refresh: fall back to the
-      // cached user so the app still opens into the shell; the
-      // refresh interceptor handles token renewal on real calls.
-      return Success(cached);
+      // cached account (marked stale with its fetch time) so the
+      // app still opens into the shell; the refresh interceptor
+      // handles token renewal on real calls.
+      return Success(
+        cached == null
+            ? null
+            : CachedData.stale(cached, fetchedAt: _local.cachedUserAt),
+      );
     }
   }
 }

@@ -24,12 +24,26 @@ class AuthLocalDataSource {
       StorageKeys.cachedUser,
       jsonEncode(session.userJson),
     );
+    await _cache.setString(
+      StorageKeys.cachedUserAt,
+      DateTime.now().toIso8601String(),
+    );
   }
 
-  Future<void> saveUser(AppUser user) => _cache.setString(
-    StorageKeys.cachedUser,
-    jsonEncode(UserModel.toJson(user)),
-  );
+  Future<void> saveUser(AppUser user) async {
+    await _cache.setString(
+      StorageKeys.cachedUser,
+      jsonEncode(UserModel.toJson(user)),
+    );
+    await _cache.setString(
+      StorageKeys.cachedUserAt,
+      DateTime.now().toIso8601String(),
+    );
+  }
+
+  /// When the cached account was last fetched live, if known.
+  DateTime? get cachedUserAt =>
+      DateTime.tryParse(_cache.getString(StorageKeys.cachedUserAt) ?? '');
 
   AppUser? get cachedUser {
     final raw = _cache.getString(StorageKeys.cachedUser);
@@ -51,5 +65,6 @@ class AuthLocalDataSource {
   Future<void> clearSession() async {
     await _tokens.clear();
     await _cache.remove(StorageKeys.cachedUser);
+    await _cache.remove(StorageKeys.cachedUserAt);
   }
 }

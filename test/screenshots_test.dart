@@ -58,7 +58,7 @@ void main() {
         plateNumber: '67890',
         maxLoadKg: 1000,
         type: VehicleType.pickup,
-        status: VehicleStatus.maintenance,
+        status: VehicleStatus.inactive,
       ),
     ];
   });

@@ -4,7 +4,7 @@
 /// shared `core/` and brand theme copied from ydan-biad-mobile.
 ///
 /// All data is real: trips and vehicles come from the backend's
-/// driver endpoints (GET /driver/trips, GET /driver/vehicle),
+/// driver endpoints (GET /driver/trips, GET/POST/PATCH /driver/vehicles),
 /// branch names from the public reference data.
 library;
 
@@ -25,6 +25,7 @@ export 'presentation/screens/shipment_verification_screen.dart';
 export 'presentation/screens/trip_details_screen.dart';
 export 'presentation/screens/trip_success_screen.dart';
 export 'presentation/screens/trips_screen.dart';
+export 'presentation/screens/vehicle_form_screen.dart';
 export 'presentation/screens/vehicles_screen.dart';
 export 'presentation/widgets/driver_bottom_nav.dart';
 export 'presentation/widgets/home_chrome.dart';
