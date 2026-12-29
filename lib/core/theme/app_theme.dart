@@ -6,7 +6,8 @@ import 'app_text_styles.dart';
 
 /// The single source of truth for the app's look — light and dark.
 /// Brand: orange primary, turquoise secondary, Almarai everywhere,
-/// flat colours only (no gradients).
+/// flat colours only (no gradients, no shadows anywhere —
+/// every elevation is 0 and separation comes from borders).
 abstract final class AppTheme {
   static ThemeData get light => _build(_Palette.light);
   static ThemeData get dark => _build(_Palette.dark);
@@ -34,7 +35,7 @@ abstract final class AppTheme {
       surfaceContainer: p.surfaceMuted,
       outline: p.border,
       outlineVariant: p.divider,
-      shadow: AppColors.black,
+      shadow: AppColors.transparent,
       scrim: AppColors.black,
       inverseSurface: p.textPrimary,
       onInverseSurface: p.surface,
@@ -63,6 +64,8 @@ abstract final class AppTheme {
         foregroundColor: p.textPrimary,
         surfaceTintColor: AppColors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        shadowColor: AppColors.transparent,
         centerTitle: true,
         toolbarHeight: 64,
         titleTextStyle: textTheme.headlineSmall,
@@ -108,6 +111,7 @@ abstract final class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
+          elevation: 0,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.sm,
@@ -122,6 +126,7 @@ abstract final class AppTheme {
           foregroundColor: AppColors.onSecondary,
           disabledBackgroundColor: p.border,
           disabledForegroundColor: p.textSecondary,
+          elevation: 0,
           minimumSize: const Size.fromHeight(56),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.borderLg),
           textStyle: textTheme.labelLarge,
@@ -131,7 +136,11 @@ abstract final class AppTheme {
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.onPrimary,
-        elevation: 2,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        disabledElevation: 0,
         shape: RoundedRectangleBorder(borderRadius: AppRadius.borderLg),
       ),
 
@@ -159,16 +168,20 @@ abstract final class AppTheme {
       cardTheme: CardThemeData(
         color: p.surface,
         surfaceTintColor: AppColors.transparent,
-        elevation: 6,
-        shadowColor: const Color(0x1A7A4A21),
+        elevation: 0,
+        shadowColor: AppColors.transparent,
         margin: EdgeInsets.zero,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.borderXxl),
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.borderXxl,
+          side: BorderSide(color: p.border),
+        ),
       ),
 
       dialogTheme: DialogThemeData(
         backgroundColor: p.surface,
         surfaceTintColor: AppColors.transparent,
         elevation: 0,
+        shadowColor: AppColors.transparent,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.borderXl),
         titleTextStyle: textTheme.titleLarge,
         contentTextStyle: textTheme.bodyLarge,
@@ -178,6 +191,7 @@ abstract final class AppTheme {
         backgroundColor: p.surface,
         surfaceTintColor: AppColors.transparent,
         elevation: 0,
+        shadowColor: AppColors.transparent,
         showDragHandle: true,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
@@ -258,6 +272,7 @@ abstract final class AppTheme {
         backgroundColor: p.surface,
         indicatorColor: AppColors.primaryLight,
         elevation: 0,
+        shadowColor: AppColors.transparent,
         height: 68,
         labelTextStyle: WidgetStatePropertyAll(textTheme.labelSmall),
         iconTheme: WidgetStateProperty.resolveWith(
@@ -291,7 +306,8 @@ abstract final class AppTheme {
         ),
         menuStyle: MenuStyle(
           backgroundColor: WidgetStatePropertyAll(p.surface),
-          elevation: const WidgetStatePropertyAll(4),
+          elevation: const WidgetStatePropertyAll(0),
+          shadowColor: const WidgetStatePropertyAll(AppColors.transparent),
           shape: const WidgetStatePropertyAll(
             RoundedRectangleBorder(borderRadius: AppRadius.borderMd),
           ),
@@ -302,7 +318,64 @@ abstract final class AppTheme {
         backgroundColor: p.surface,
         headerBackgroundColor: AppColors.primary,
         headerForegroundColor: AppColors.onPrimary,
+        elevation: 0,
+        shadowColor: AppColors.transparent,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.borderXl),
+      ),
+
+      // Remaining Material surfaces that carry a shadow by
+      // default — all flat, separated by borders instead.
+      popupMenuTheme: PopupMenuThemeData(
+        color: p.surface,
+        surfaceTintColor: AppColors.transparent,
+        elevation: 0,
+        shadowColor: AppColors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.borderMd,
+          side: BorderSide(color: p.border),
+        ),
+      ),
+
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(p.surface),
+          surfaceTintColor: const WidgetStatePropertyAll(AppColors.transparent),
+          elevation: const WidgetStatePropertyAll(0),
+          shadowColor: const WidgetStatePropertyAll(AppColors.transparent),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: AppRadius.borderMd,
+              side: BorderSide(color: p.border),
+            ),
+          ),
+        ),
+      ),
+
+      drawerTheme: DrawerThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: AppColors.transparent,
+        elevation: 0,
+        shadowColor: AppColors.transparent,
+      ),
+
+      bottomAppBarTheme: BottomAppBarThemeData(
+        color: p.surface,
+        surfaceTintColor: AppColors.transparent,
+        elevation: 0,
+        shadowColor: AppColors.transparent,
+      ),
+
+      searchBarTheme: SearchBarThemeData(
+        backgroundColor: WidgetStatePropertyAll(p.surface),
+        surfaceTintColor: const WidgetStatePropertyAll(AppColors.transparent),
+        elevation: const WidgetStatePropertyAll(0),
+        shadowColor: const WidgetStatePropertyAll(AppColors.transparent),
+      ),
+
+      searchViewTheme: SearchViewThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: AppColors.transparent,
+        elevation: 0,
       ),
     );
   }
