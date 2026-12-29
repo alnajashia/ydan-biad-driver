@@ -30,7 +30,7 @@ void main() {
       mapExceptionToFailure(
         _v('status', 'This shipment is not awaiting pickup.'),
       ).message,
-      contains('ليست بانتظار الاستلام'),
+      contains('ليست عند المرسل'),
     );
     expect(
       mapExceptionToFailure(
