@@ -37,11 +37,7 @@ class HomeCard extends StatelessWidget {
       child: child,
     );
     if (onTap == null) return card;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: AppRadius.borderLg,
-      child: card,
-    );
+    return InkWell(onTap: onTap, borderRadius: AppRadius.borderLg, child: card);
   }
 }
 
@@ -55,9 +51,9 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+      style: Theme.of(
+        context,
+      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
     );
   }
 }
@@ -80,20 +76,16 @@ class RouteRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.titleLarge?.copyWith(
-          fontSize: fontSize,
-          fontWeight: FontWeight.w800,
-        );
+      fontSize: fontSize,
+      fontWeight: FontWeight.w800,
+    );
     return Row(
       children: [
         Text(fromCity, style: style),
         const Spacer(),
         const Directionality(
           textDirection: TextDirection.ltr,
-          child: Icon(
-            Icons.arrow_back,
-            color: AppColors.primary,
-            size: 20,
-          ),
+          child: Icon(Icons.arrow_back, color: AppColors.primary, size: 20),
         ),
         const Spacer(),
         Text(toCity, style: style),
@@ -251,4 +243,78 @@ AppBar homeAppBar(BuildContext context, String title, {bool showBack = true}) {
         : null,
     automaticallyImplyLeading: false,
   );
+}
+
+/// «رمز الرحلة» — the ONE code the driver shows the source
+/// warehouse keeper and then the destination keeper (Ahmed,
+/// 2026-12-29), shown prominently wherever the trip appears:
+/// notification, tasks, trip details, shipment check. No shadow;
+/// the orange tint + big spaced digits carry it.
+class TripCodeBanner extends StatelessWidget {
+  const TripCodeBanner({super.key, required this.code, this.compact = false});
+
+  final String code;
+
+  /// Tasks-list size (one line) instead of the details size.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      key: const ValueKey('trip-code-banner'),
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: compact ? AppSpacing.sm : AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight,
+        borderRadius: AppRadius.borderMd,
+        border: Border.all(color: AppColors.primary),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.key_outlined,
+            size: compact ? 18 : 22,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: Text(
+              'رمز الرحلة',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(
+                  code,
+                  style:
+                      (compact
+                              ? theme.textTheme.titleLarge
+                              : theme.textTheme.headlineMedium)
+                          ?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primary,
+                            letterSpacing: compact ? 4 : 6,
+                          ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

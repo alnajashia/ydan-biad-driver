@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/constants/app_enums.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
@@ -13,7 +14,11 @@ import '../cubit/vehicles_cubit.dart';
 import '../widgets/home_chrome.dart';
 
 /// «حسابي» — driver identity from the auth session (GET /user),
-/// real stats (trips + vehicles), app settings and logout.
+/// «الموقع الحالي» (city - district, branch, متاح/في رحلة) as the
+/// server last recorded it, real stats (trips + vehicles), app
+/// settings and logout. Opening the tab and pull-to-refresh both
+/// re-read the user from the server, so the location follows the
+/// latest warehouse-keeper OTP handover.
 /// The dark-mode switch is wired to the theme feature's
 /// [ThemeCubit], so it really switches the app theme.
 class ProfileScreen extends StatefulWidget {
@@ -27,6 +32,16 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _notifications = true;
+
+  @override
+  void initState() {
+    super.initState();
+    // Fresh location/availability from the server on open; the
+    // shell also refreshes when the tab is re-selected.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<AuthCubit>().refreshCurrentUser();
+    });
+  }
 
   Future<void> _confirmLogout() async {
     final confirmed = await showDialog<bool>(
@@ -60,173 +75,230 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final vehiclesCount = vehiclesState is VehiclesLoaded
         ? vehiclesState.vehicles.length
         : null;
+    final location = user?.currentLocation;
+    // Server availability wins; until the server sends it, an
+    // in-progress trip is the truth on the ground.
+    final availability =
+        user?.availability ??
+        (tripsState is TripsLoaded
+            ? (tripsState.trips.any((trip) => trip.isInProgress)
+                  ? DriverAvailability.onTrip
+                  : DriverAvailability.available)
+            : null);
 
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
-          children: [
-            // Identity card.
-            HomeCard(
-              child: Column(
-                children: [
-                  Container(
-                    width: 84,
-                    height: 84,
-                    decoration: const BoxDecoration(
-                      color: AppColors.secondaryLight,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Text(
-                        user?.initial ?? '؟',
-                        style: theme.textTheme.headlineLarge?.copyWith(
-                          color: AppColors.secondary,
-                          fontWeight: FontWeight.w800,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            await Future.wait([
+              context.read<AuthCubit>().refreshCurrentUser(),
+              context.read<TripsCubit>().refresh(),
+            ]);
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            children: [
+              // Identity card.
+              HomeCard(
+                child: Column(
+                  children: [
+                    Container(
+                      width: 84,
+                      height: 84,
+                      decoration: const BoxDecoration(
+                        color: AppColors.secondaryLight,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          user?.initial ?? '؟',
+                          style: theme.textTheme.headlineLarge?.copyWith(
+                            color: AppColors.secondary,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    user?.fullName ?? '',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      user?.fullName ?? '',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text('سائق وناقل معتمد', style: theme.textTheme.bodyMedium),
-                  const SizedBox(height: AppSpacing.md),
-                  StatusChip(
-                    label: user?.isActive == true
-                        ? 'حساب نشط'
-                        : 'حساب غير مفعّل',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-
-            Text(
-              'البيانات والإحصائيات',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            HomeCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  _ProfileRow(
-                    label: 'رقم الهاتف',
-                    value: user == null
-                        ? null
-                        : Formatters.yemeniPhone(user.phone),
-                  ),
-                  const Divider(height: 1),
-                  _ProfileRow(
-                    label: 'المركبات المسجلة',
-                    value: vehiclesCount == null
-                        ? null
-                        : Formatters.vehicles(vehiclesCount),
-                    onTap: widget.onOpenVehicles,
-                  ),
-                  const Divider(height: 1),
-                  _ProfileRow(
-                    label: 'إجمالي الرحلات',
-                    value: totalTrips == null
-                        ? null
-                        : Formatters.trips(totalTrips),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-
-            Text(
-              'إعدادات التطبيق',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            HomeCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  _ProfileRow(
-                    label: 'إشعارات الرحلات الجديدة',
-                    trailing: Switch(
-                      value: _notifications,
-                      onChanged: (value) =>
-                          setState(() => _notifications = value),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text('سائق وناقل معتمد', style: theme.textTheme.bodyMedium),
+                    const SizedBox(height: AppSpacing.md),
+                    StatusChip(
+                      label: user?.isActive == true
+                          ? 'حساب نشط'
+                          : 'حساب غير مفعّل',
                     ),
-                  ),
-                  const Divider(height: 1),
-                  const _ProfileRow(
-                    label: 'اللغة',
-                    value: 'العربية',
-                    showChevron: true,
-                  ),
-                  const Divider(height: 1),
-                  BlocBuilder<ThemeCubit, ThemeMode>(
-                    builder: (context, mode) {
-                      return _ProfileRow(
-                        label: 'الوضع الليلي (Dark Mode)',
-                        trailing: Switch(
-                          value: mode == ThemeMode.dark,
-                          onChanged: (value) =>
-                              context.read<ThemeCubit>().setMode(
-                                value ? ThemeMode.dark : ThemeMode.light,
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+
+              Text(
+                'الموقع الحالي',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              HomeCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    _ProfileRow(
+                      label: 'الموقع الحالي',
+                      value: location?.cityDistrictLabel ?? 'لم يحدد بعد',
+                    ),
+                    const Divider(height: 1),
+                    _ProfileRow(
+                      label: 'الفرع الحالي',
+                      value: location?.branchName ?? 'لم يحدد بعد',
+                    ),
+                    const Divider(height: 1),
+                    _ProfileRow(
+                      label: 'الحالة',
+                      trailing: availability == null
+                          ? Text(
+                              'لم يحدد بعد',
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
                               ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
+                            )
+                          : StatusChip(label: availability.label),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.xxl),
+              const SizedBox(height: AppSpacing.xxl),
 
-            // Personal data above is read-only (the administration
-            // manages it); the password is the one thing the driver
-            // may change himself.
-            Text(
-              'الأمان',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
+              Text(
+                'البيانات والإحصائيات',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            HomeCard(
-              padding: EdgeInsets.zero,
-              child: _ProfileRow(
-                label: 'تغيير كلمة المرور',
-                showChevron: true,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const ChangePasswordScreen(),
+              const SizedBox(height: AppSpacing.md),
+              HomeCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    _ProfileRow(
+                      label: 'رقم الهاتف',
+                      value: user == null
+                          ? null
+                          : Formatters.yemeniPhone(user.phone),
+                    ),
+                    const Divider(height: 1),
+                    _ProfileRow(
+                      label: 'المركبات المسجلة',
+                      value: vehiclesCount == null
+                          ? null
+                          : Formatters.vehicles(vehiclesCount),
+                      onTap: widget.onOpenVehicles,
+                    ),
+                    const Divider(height: 1),
+                    _ProfileRow(
+                      label: 'إجمالي الرحلات',
+                      value: totalTrips == null
+                          ? null
+                          : Formatters.trips(totalTrips),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+
+              Text(
+                'إعدادات التطبيق',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              HomeCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    _ProfileRow(
+                      label: 'إشعارات الرحلات الجديدة',
+                      trailing: Switch(
+                        value: _notifications,
+                        onChanged: (value) =>
+                            setState(() => _notifications = value),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    const _ProfileRow(
+                      label: 'اللغة',
+                      value: 'العربية',
+                      showChevron: true,
+                    ),
+                    const Divider(height: 1),
+                    BlocBuilder<ThemeCubit, ThemeMode>(
+                      builder: (context, mode) {
+                        return _ProfileRow(
+                          label: 'الوضع الليلي (Dark Mode)',
+                          trailing: Switch(
+                            value: mode == ThemeMode.dark,
+                            onChanged: (value) =>
+                                context.read<ThemeCubit>().setMode(
+                                  value ? ThemeMode.dark : ThemeMode.light,
+                                ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+
+              // Personal data above is read-only (the administration
+              // manages it); the password is the one thing the driver
+              // may change himself.
+              Text(
+                'الأمان',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              HomeCard(
+                padding: EdgeInsets.zero,
+                child: _ProfileRow(
+                  label: 'تغيير كلمة المرور',
+                  showChevron: true,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const ChangePasswordScreen(),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-            AppButton(
-              label: 'تسجيل الخروج',
-              variant: AppButtonVariant.secondary,
-              icon: Icons.logout,
-              height: 48,
-              showBusySpinner: false,
-              onPressed: _confirmLogout,
-            ),
-          ],
+              const SizedBox(height: AppSpacing.xxl),
+              AppButton(
+                label: 'تسجيل الخروج',
+                variant: AppButtonVariant.secondary,
+                icon: Icons.logout,
+                height: 48,
+                showBusySpinner: false,
+                onPressed: _confirmLogout,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -269,25 +341,30 @@ class _ProfileRow extends StatelessWidget {
           if (trailing != null)
             trailing!
           else if (value != null || showChevron)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (value != null)
-                  Text(
-                    value!,
-                    style: theme.textTheme.bodyLarge?.copyWith(
+            Flexible(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (value != null)
+                    Flexible(
+                      child: Text(
+                        value!,
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  if (showChevron) ...[
+                    if (value != null) const SizedBox(width: AppSpacing.xs),
+                    Icon(
+                      Icons.chevron_left,
+                      size: 18,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
-                  ),
-                if (showChevron) ...[
-                  if (value != null) const SizedBox(width: AppSpacing.xs),
-                  Icon(
-                    Icons.chevron_left,
-                    size: 18,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
         ],
       ),

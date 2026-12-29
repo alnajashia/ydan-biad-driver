@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../cubit/trips_cubit.dart';
 import '../cubit/vehicles_cubit.dart';
@@ -52,12 +53,20 @@ class _HomeShellViewState extends State<_HomeShellView> {
 
   void _openTripDetails(DriverTrip trip) {
     final tripsCubit = context.read<TripsCubit>();
+    final authCubit = context.read<AuthCubit>();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => TripDetailsScreen(
           tripId: trip.id,
           kind: trip.kind,
-          onTripChanged: tripsCubit.refresh,
+          // A keeper handover moves the driver: refresh the
+          // trips and his server-recorded current location alike.
+          onTripChanged: () async {
+            await Future.wait([
+              tripsCubit.refresh(),
+              authCubit.refreshCurrentUser(),
+            ]);
+          },
         ),
       ),
     );
@@ -78,7 +87,13 @@ class _HomeShellViewState extends State<_HomeShellView> {
       ),
       bottomNavigationBar: DriverBottomNav(
         currentIndex: _index,
-        onTap: (i) => setState(() => _index = i),
+        onTap: (i) {
+          setState(() => _index = i);
+          // «حسابي»: re-read the user so «الموقع الحالي» follows
+          // the latest keeper OTP handover (IndexedStack keeps the
+          // profile state alive between tab visits).
+          if (i == 4) context.read<AuthCubit>().refreshCurrentUser();
+        },
       ),
     );
   }
@@ -116,29 +131,42 @@ class _ShipmentsTab extends StatelessWidget {
   }
 
   Widget _verificationFor(BuildContext context, TripsLoaded state) {
-    // Verification/depart is the intercity flow; a scheduled
-    // transfer trip starts with the source keeper's handover.
-    final scheduled = state.trips
-        .where((trip) => trip.isScheduled && !trip.isTransfer)
-        .toList();
-    if (scheduled.isEmpty) {
+    // The check applies at BOTH ends (Ahmed, 2026-12-29): source
+    // before the source keeper departs, destination before the
+    // destination keeper receives — intercity and transfer alike.
+    // An unchecked trip comes first, destination before source.
+    final active = state.trips.where((trip) => trip.checkStage != null).toList()
+      ..sort((a, b) {
+        final aChecked = a.driverCheckedAt(a.checkStage!) ? 1 : 0;
+        final bChecked = b.driverCheckedAt(b.checkStage!) ? 1 : 0;
+        if (aChecked != bChecked) return aChecked.compareTo(bChecked);
+        final aRank = a.isInProgress ? 0 : 1;
+        final bRank = b.isInProgress ? 0 : 1;
+        return aRank.compareTo(bRank);
+      });
+    if (active.isEmpty) {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            'لا توجد رحلة مجدولة بانتظار التحقق من شحناتها',
+            'لا توجد رحلة بانتظار التحقق من شحناتها',
             textAlign: TextAlign.center,
           ),
         ),
       );
     }
-    final trip = scheduled.first;
+    final trip = active.first;
     return ShipmentVerificationBody(
-      key: ValueKey('verify-tab-${trip.kind.name}-${trip.id}'),
+      key: ValueKey(
+        'verify-tab-${trip.kind.name}-${trip.id}-${trip.status.value}',
+      ),
       tripId: trip.id,
       kind: trip.kind,
       tripNumber: trip.tripNumber,
-      onDeparted: (_) => context.read<TripsCubit>().refresh(),
+      onChecked: () {
+        context.read<TripsCubit>().refresh();
+        context.read<AuthCubit>().refreshCurrentUser();
+      },
     );
   }
 }

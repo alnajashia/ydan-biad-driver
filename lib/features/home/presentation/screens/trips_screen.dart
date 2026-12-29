@@ -340,6 +340,15 @@ class _ActiveTripCard extends StatelessWidget {
               ),
             ],
           ),
+          if (trip.code != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            TripCodeBanner(code: trip.code!, compact: true),
+          ],
+          if (trip.checkStage != null &&
+              trip.driverCheckedAt(trip.checkStage!)) ...[
+            const SizedBox(height: AppSpacing.sm),
+            const StatusChip(label: 'تم فحص الشحنات', icon: Icons.check),
+          ],
         ],
       ),
     );

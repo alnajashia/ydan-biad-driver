@@ -4,16 +4,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/widgets/app_lottie.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../cubit/trip_details_cubit.dart';
 import '../widgets/home_chrome.dart';
 
-/// «التحقق من الشحنات» as a pushed screen (from «بدء الرحلة» on
-/// the trip details): back arrow + title, no bottom navigation.
-/// Pops with the trip OTP issued by depart, or `null` when the
-/// driver backs out before departing.
+/// «التحقق من الشحنات» as a pushed screen (from the trip
+/// details): back arrow + title, no bottom navigation.
+/// Pops `true` once the «تم» check reached the server.
 class ShipmentVerificationScreen extends StatelessWidget {
   const ShipmentVerificationScreen({
     super.key,
@@ -31,24 +29,28 @@ class ShipmentVerificationScreen extends StatelessWidget {
       body: ShipmentVerificationBody(
         tripId: tripId,
         kind: kind,
-        onDeparted: (otp) => Navigator.of(context).pop(otp),
+        onChecked: () => Navigator.of(context).pop(true),
       ),
     );
   }
 }
 
-/// The verification content itself, reused by
-/// [ShipmentVerificationScreen] and by the «شحناتي» tab of the
-/// home shell. It loads the trip's real shipments, lets the driver
-/// tick each one off, and — once all are checked and confirmed —
-/// departs the trip through POST /trips/{id}/depart.
+/// The shipment check itself, reused by
+/// [ShipmentVerificationScreen] and by the «شحناتي» tab.
+///
+/// Ahmed (2026-12-29): the driver ticks every shipment (or
+/// «تحديد الكل»), then presses «تم» — that sends the check to the
+/// server (`driver_checked`). At the source the keeper cannot
+/// depart the trip until it lands; at the destination the keeper
+/// cannot receive it until the same check lands there. The ONE
+/// trip code sits prominent at the top for both keepers.
 class ShipmentVerificationBody extends StatelessWidget {
   const ShipmentVerificationBody({
     super.key,
     required this.tripId,
     this.kind = TripKind.intercity,
     this.tripNumber,
-    this.onDeparted,
+    this.onChecked,
   });
 
   final int tripId;
@@ -58,10 +60,8 @@ class ShipmentVerificationBody extends StatelessWidget {
   /// otherwise read from the loaded trip.
   final String? tripNumber;
 
-  /// Called after the depart succeeds and the success dialog is
-  /// dismissed, with the trip OTP issued by depart (or `null`
-  /// when no code was returned).
-  final ValueChanged<String?>? onDeparted;
+  /// Called once the server accepts the «تم» check.
+  final VoidCallback? onChecked;
 
   @override
   Widget build(BuildContext context) {
@@ -69,17 +69,17 @@ class ShipmentVerificationBody extends StatelessWidget {
       create: (_) => sl<TripDetailsCubit>(param1: tripId, param2: kind)..load(),
       child: _VerificationContent(
         fallbackTripNumber: tripNumber,
-        onDeparted: onDeparted,
+        onChecked: onChecked,
       ),
     );
   }
 }
 
 class _VerificationContent extends StatefulWidget {
-  const _VerificationContent({this.fallbackTripNumber, this.onDeparted});
+  const _VerificationContent({this.fallbackTripNumber, this.onChecked});
 
   final String? fallbackTripNumber;
-  final ValueChanged<String?>? onDeparted;
+  final VoidCallback? onChecked;
 
   @override
   State<_VerificationContent> createState() => _VerificationContentState();
@@ -87,74 +87,40 @@ class _VerificationContent extends StatefulWidget {
 
 class _VerificationContentState extends State<_VerificationContent> {
   final Set<int> _checked = {};
-  bool _successDialogShown = false;
-  bool _confirming = false;
+  String? _syncedKey;
+  bool _notifiedChecked = false;
 
-  void _toggle(int shipmentId) {
+  void _syncFromTrip(DriverTrip trip) {
+    final stage = trip.checkStage;
+    final key = '${trip.kind.name}-${trip.id}-${stage?.value}';
+    if (_syncedKey == key) return;
+    _syncedKey = key;
+    final shipments = trip.shipments ?? const <TripShipment>[];
+    final alreadyChecked = stage != null && trip.driverCheckedAt(stage);
     setState(() {
-      if (!_checked.add(shipmentId)) _checked.remove(shipmentId);
+      _checked
+        ..clear()
+        ..addAll(
+          alreadyChecked
+              ? shipments.map((s) => s.id)
+              : shipments.where((s) => s.driverChecked).map((s) => s.id),
+        );
     });
-  }
-
-  Future<void> _confirmAndDepart(DriverTrip trip) async {
-    if (_confirming) return;
-    _confirming = true;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('بدء الرحلة'),
-        content: const Text(
-          'بدء الرحلة الآن؟ ستستلم الشحنات من أمين مخزن فرع المصدر '
-          'وتتحول إلى «في الطريق إلى فرع الوجهة».',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('رجوع'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('بدء الرحلة'),
-          ),
-        ],
-      ),
-    );
-    _confirming = false;
-    if (confirmed != true || !mounted) return;
-    context.read<TripDetailsCubit>().depart();
-  }
-
-  Future<void> _onDeparted(TripDetailsLoaded state) async {
-    if (_successDialogShown) return;
-    _successDialogShown = true;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        icon: const AppLottie(
-          asset: AppLottieAssets.successConfirmation,
-          size: 96,
-          repeat: false,
-        ),
-        title: const Text('تم التحقق من الشحنات وبدأت الرحلة'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('حسناً'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted) return;
-    widget.onDeparted?.call(state.tripOtp);
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<TripDetailsCubit, TripDetailsState>(
-      listenWhen: (previous, current) =>
-          current is TripDetailsLoaded &&
-          current.completedAction == TripAction.depart,
-      listener: (context, state) => _onDeparted(state as TripDetailsLoaded),
+      listenWhen: (previous, current) => current is TripDetailsLoaded,
+      listener: (context, state) {
+        if (state is! TripDetailsLoaded) return;
+        _syncFromTrip(state.trip);
+        if (state.completedAction == TripAction.driverCheck &&
+            !_notifiedChecked) {
+          _notifiedChecked = true;
+          widget.onChecked?.call();
+        }
+      },
       builder: (context, state) {
         return switch (state) {
           TripDetailsLoading() => const AppLoading(),
@@ -173,7 +139,13 @@ class _VerificationContentState extends State<_VerificationContent> {
     final trip = state.trip;
     final shipments = trip.shipments ?? const <TripShipment>[];
     final total = shipments.length;
-    final allChecked = total > 0 && _checked.length >= total;
+    final stage = trip.checkStage;
+    final alreadyChecked = stage != null && trip.driverCheckedAt(stage);
+    final checkedCount = alreadyChecked
+        ? total
+        : shipments.where((s) => _checked.contains(s.id)).length;
+    final allChecked = total > 0 && checkedCount >= total;
+    final locked = alreadyChecked || state.submitting || stage == null;
 
     return SafeArea(
       child: Column(
@@ -187,18 +159,30 @@ class _VerificationContentState extends State<_VerificationContent> {
               children: [
                 Center(
                   child: Text(
-                    '#${widget.fallbackTripNumber ?? trip.tripNumber}',
+                    '#${widget.fallbackTripNumber ?? trip.displayCode}',
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
+                if (state.tripOtp != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  TripCodeBanner(code: state.tripOtp!),
+                ],
                 const SizedBox(height: AppSpacing.md),
-                Center(
-                  child: Text(
-                    'تم التحقق من ${_checked.length} من $total',
-                    style: theme.textTheme.bodyLarge,
-                  ),
+                Row(
+                  children: [
+                    if (stage != null)
+                      Flexible(child: StatusChip(label: 'فحص ${stage.label}')),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'تم التحقق من $checkedCount من $total',
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Directionality(
@@ -206,29 +190,106 @@ class _VerificationContentState extends State<_VerificationContent> {
                   child: ClipRRect(
                     borderRadius: AppRadius.borderPill,
                     child: LinearProgressIndicator(
-                      value: total == 0 ? 0 : _checked.length / total,
+                      value: total == 0 ? 0 : checkedCount / total,
                       minHeight: 9,
                       backgroundColor: theme.colorScheme.surfaceContainerLow,
                       color: AppColors.secondary,
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.md),
+                if (alreadyChecked) ...[
+                  HomeCard(
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.check_circle_outline,
+                          color: AppColors.secondary,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            stage == DriverCheckStage.source
+                                ? 'تم فحص الشحنات — بانتظار أمين مخزن فرع المصدر'
+                                : 'تم فحص الشحنات — بانتظار أمين مخزن فرع الوجهة',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 if (total == 0)
                   const AppEmptyView(
                     icon: Icons.inventory_2_outlined,
                     message: 'لا توجد شحنات مسندة إلى هذه الرحلة بعد',
                   )
-                else
+                else ...[
+                  HomeCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.xs,
+                    ),
+                    onTap: locked
+                        ? null
+                        : () => setState(() {
+                            if (allChecked) {
+                              _checked.clear();
+                            } else {
+                              _checked.addAll(shipments.map((s) => s.id));
+                            }
+                          }),
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          value: allChecked,
+                          onChanged: locked
+                              ? null
+                              : (_) => setState(() {
+                                  if (allChecked) {
+                                    _checked.clear();
+                                  } else {
+                                    _checked.addAll(shipments.map((s) => s.id));
+                                  }
+                                }),
+                        ),
+                        Text(
+                          'تحديد الكل',
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '$checkedCount / $total',
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
                   for (var i = 0; i < shipments.length; i++) ...[
                     _ShipmentCard(
                       index: i,
                       shipment: shipments[i],
-                      checked: _checked.contains(shipments[i].id),
-                      onTap: () => _toggle(shipments[i].id),
+                      checked:
+                          alreadyChecked || _checked.contains(shipments[i].id),
+                      onTap: locked
+                          ? null
+                          : () => setState(() {
+                              if (!_checked.add(shipments[i].id)) {
+                                _checked.remove(shipments[i].id);
+                              }
+                            }),
                     ),
                     const SizedBox(height: AppSpacing.md),
                   ],
+                ],
                 if (state.actionError != null) ...[
                   const SizedBox(height: AppSpacing.sm),
                   Container(
@@ -257,15 +318,18 @@ class _VerificationContentState extends State<_VerificationContent> {
               AppSpacing.lg,
             ),
             child: ElevatedButton(
-              onPressed: (allChecked && !state.submitting && !_confirming)
-                  ? () => _confirmAndDepart(trip)
+              onPressed: (allChecked && !locked)
+                  ? () => context.read<TripDetailsCubit>().confirmDriverCheck(
+                      stage: stage,
+                      shipmentIds: shipments.map((s) => s.id).toList(),
+                    )
                   : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: AppColors.onPrimary,
                 disabledBackgroundColor: theme.colorScheme.surfaceContainerLow,
                 disabledForegroundColor: theme.colorScheme.onSurfaceVariant,
-                minimumSize: const Size.fromHeight(48),
+                minimumSize: const Size.fromHeight(52),
               ),
               child: state.submitting
                   ? const SizedBox(
@@ -273,7 +337,13 @@ class _VerificationContentState extends State<_VerificationContent> {
                       height: 22,
                       child: CircularProgressIndicator(strokeWidth: 2.5),
                     )
-                  : const Text('تم التحقق'),
+                  : const Text(
+                      'تم',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
             ),
           ),
         ],
@@ -293,7 +363,7 @@ class _ShipmentCard extends StatelessWidget {
   final int index;
   final TripShipment shipment;
   final bool checked;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

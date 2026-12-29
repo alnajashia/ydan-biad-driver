@@ -97,13 +97,47 @@ class AuthRemoteDataSource {
     await _client.post(ApiEndpoints.logout);
   }
 
-  /// GET /user → `UserResource` wrapped in `{"data": {...}}`.
+  /// GET /me → `{user: {..., current_location, availability_status,
+  /// availability_label}}` (backend merged 2026-12-29). Falls back
+  /// to the older GET /user only when /me is not served (404/405).
+  /// Defensive unwrap: sibling `current_location` / availability
+  /// keys beside the `user` object are merged into the user JSON
+  /// so [UserModel.fromJson] sees them wherever they sit.
   Future<AppUser> currentUser() async {
-    final response = await _client.get(ApiEndpoints.currentUser);
-    final map = _asMap(response);
+    Object? response;
+    try {
+      response = await _client.get(ApiEndpoints.me);
+    } on ServerException catch (e) {
+      if (e.statusCode != 404 && e.statusCode != 405) rethrow;
+      response = await _client.get(ApiEndpoints.currentUser);
+    }
+    return UserModel.fromJson(_unwrapUser(_asMap(response)));
+  }
+
+  Map<String, dynamic> _unwrapUser(Map<String, dynamic> map) {
     final data = map['data'];
-    final userJson = data is Map ? data : map;
-    return UserModel.fromJson(Map<String, dynamic>.from(userJson));
+    final root = data is Map ? Map<String, dynamic>.from(data) : map;
+    final user = root[AuthKeys.user];
+    final merged = user is Map
+        ? Map<String, dynamic>.from(user)
+        : Map<String, dynamic>.from(root);
+    // Siblings at either level (beside `data`, or beside `user`).
+    for (final source in [root, map]) {
+      for (final key in const [
+        UserKeys.currentLocation,
+        UserKeys.availability,
+        'availability_status',
+        'availability_label',
+        'driver',
+        'employee',
+        'profile',
+      ]) {
+        if (!merged.containsKey(key) && source.containsKey(key)) {
+          merged[key] = source[key];
+        }
+      }
+    }
+    return merged;
   }
 
   Map<String, dynamic> _asMap(Object? response) {

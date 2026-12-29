@@ -61,7 +61,7 @@ class TripSuccessScreen extends StatelessWidget {
                   child: Column(
                     children: [
                       Text(
-                        trip.isTransfer ? 'رمز التسليم' : 'رمز الرحلة',
+                        'رمز الرحلة',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),

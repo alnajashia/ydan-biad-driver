@@ -4,19 +4,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_lottie.dart';
-import '../../../../core/widgets/otp_code_field.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../cubit/trip_details_cubit.dart';
 import '../widgets/home_chrome.dart';
 import 'shipment_verification_screen.dart';
-import 'trip_success_screen.dart';
 
 /// «تفاصيل الرحلة» — loads one of the driver's trips from
-/// GET /driver/trips/{id}: route, vehicle, computed totals and the
-/// assigned shipments, with the lifecycle actions the state
-/// allows (بدء الرحلة for scheduled, إنهاء الرحلة for in-progress).
+/// GET /driver/trips/{id}: route, vehicle, computed totals, the
+/// assigned shipments, and the ONE trip code prominent for both
+/// warehouse keepers. The driver checks the shipments and presses
+/// «تم» (sent to the server as `driver_checked`); the source
+/// keeper then departs the trip and the destination keeper
+/// receives it — the driver never transitions it himself.
 /// Pushed screen: no bottom navigation.
 class TripDetailsScreen extends StatelessWidget {
   const TripDetailsScreen({
@@ -54,47 +54,16 @@ class _TripDetailsView extends StatelessWidget {
 
   final VoidCallback? onTripChanged;
 
-  Future<void> _startVerification(BuildContext context, DriverTrip trip) async {
-    // The verification flow pops with the trip OTP issued by depart
-    // (or `null` when the driver backs out before departing).
-    final otpCode = await Navigator.of(context).push<String?>(
-      MaterialPageRoute<String?>(
+  Future<void> _openShipmentCheck(BuildContext context, DriverTrip trip) async {
+    final checked = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (_) =>
             ShipmentVerificationScreen(tripId: trip.id, kind: trip.kind),
       ),
     );
-    if (otpCode != null && context.mounted) {
-      // The trip departed from the verification flow — show the
-      // handover success (with the OTP) and refresh the shell's
-      // trip lists.
+    if (checked == true && context.mounted) {
       onTripChanged?.call();
-      await Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => TripSuccessScreen(
-            trip: trip,
-            kind: TripSuccessKind.departed,
-            otpCode: otpCode,
-          ),
-        ),
-      );
-    }
-  }
-
-  Future<void> _confirmArrive(
-    BuildContext context,
-    DriverTrip trip,
-    String? storedOtp,
-  ) async {
-    // The arrive code is the SAME trip OTP the driver already
-    // holds: prefill it from secure storage, let him correct it,
-    // and send it with POST /trips/{id}/arrive {code}.
-    final code = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) =>
-          _ArriveCodeDialog(trip: trip, initialCode: storedOtp ?? ''),
-    );
-    if (code != null && context.mounted) {
-      context.read<TripDetailsCubit>().arrive(code: code);
+      context.read<TripDetailsCubit>().load();
     }
   }
 
@@ -102,22 +71,7 @@ class _TripDetailsView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: homeAppBar(context, 'تفاصيل الرحلة'),
-      body: BlocConsumer<TripDetailsCubit, TripDetailsState>(
-        listenWhen: (previous, current) =>
-            current is TripDetailsLoaded &&
-            current.completedAction == TripAction.arrive,
-        listener: (context, state) {
-          if (state is! TripDetailsLoaded) return;
-          onTripChanged?.call();
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute<void>(
-              builder: (_) => TripSuccessScreen(
-                trip: state.trip,
-                kind: TripSuccessKind.arrived,
-              ),
-            ),
-          );
-        },
+      body: BlocBuilder<TripDetailsCubit, TripDetailsState>(
         builder: (context, state) {
           return switch (state) {
             TripDetailsLoading() => const AppLoading(),
@@ -229,101 +183,33 @@ class _TripDetailsView extends StatelessWidget {
               ],
             ),
           ),
-          if (trip.isScheduled && trip.isTransfer) ...[
+          if (state.tripOtp != null && trip.checkStage != null) ...[
             const SizedBox(height: AppSpacing.xl),
-            HomeCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.hourglass_top_outlined,
-                        size: 22,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          'بانتظار تسليم الشحنات من أمين مخزن فرع المصدر',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  const Text(
-                    'توجّه إلى أمين مخزن فرع المصدر لاستلام الشحنات. '
-                    'بعد تسليمه ستظهر هنا حالة «قيد الإنجاز» ورمز '
-                    'التسليم الذي تعطيه لأمين مخزن فرع الوجهة.',
-                  ),
-                ],
-              ),
-            ),
-          ],
-          if (trip.isInProgress && state.tripOtp != null) ...[
-            const SizedBox(height: AppSpacing.xl),
-            HomeCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.hourglass_top_outlined,
-                        size: 22,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          trip.isTransfer
-                              ? 'قيد الإنجاز — بانتظار تأكيد أمين مخزن فرع الوجهة'
-                              : 'بانتظار تسليم الشحنات من أمين مخزن فرع المصدر',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    trip.isTransfer
-                        ? 'سلّم الشحنات لأمين مخزن فرع الوجهة واعرض عليه '
-                              'هذا الرمز ليؤكد الاستلام. تبقى الرحلة '
-                              '«قيد الإنجاز» حتى يؤكد الاستلام.'
-                        : 'اعرض هذا الرمز على أمين مخزن فرع المصدر '
-                              'ليتحقق منه ويسلّمك الشحنات، وستعطي نفس '
-                              'الرمز لأمين مخزن فرع الوجهة عند التسليم.',
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Center(
-                    child: Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        state.tripOtp!,
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: theme.colorScheme.primary,
-                          letterSpacing: 6,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Center(
-                    child: Text(trip.isTransfer ? 'رمز التسليم' : 'رمز الرحلة'),
-                  ),
-                ],
+            TripCodeBanner(code: state.tripOtp!),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              trip.driverCheckedAt(trip.checkStage!)
+                  ? (trip.isScheduled
+                        ? 'بانتظار أمين مخزن فرع المصدر'
+                        : 'بانتظار أمين مخزن فرع الوجهة')
+                  : (trip.isScheduled
+                        ? 'اعرض هذا الرمز على أمين مخزن فرع المصدر'
+                        : 'اعرض نفس الرمز على أمين مخزن فرع الوجهة'),
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
           if (shipments.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xl),
-            const SectionTitle('شحنات الرحلة'),
+            Row(
+              children: [
+                const Expanded(child: SectionTitle('شحنات الرحلة')),
+                if (trip.checkStage != null &&
+                    trip.driverCheckedAt(trip.checkStage!))
+                  const StatusChip(label: 'تم فحص الشحنات', icon: Icons.check),
+              ],
+            ),
             const SizedBox(height: AppSpacing.md),
             HomeCard(
               padding: EdgeInsets.zero,
@@ -355,105 +241,39 @@ class _TripDetailsView extends StatelessWidget {
             ),
           ],
           const SizedBox(height: AppSpacing.xl),
-          if (trip.isScheduled && trip.isTransfer)
-            Column(
-              children: [
-                AppButton.turquoise(
-                  label: 'تحديث الحالة',
-                  height: 48,
-                  isLoading: state.submitting,
-                  showBusySpinner: false,
-                  onPressed: state.submitting
-                      ? null
-                      : () {
-                          onTripChanged?.call();
-                          context.read<TripDetailsCubit>().load();
-                        },
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppButton.secondary(
-                  label: 'رجوع',
-                  height: 48,
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-              ],
-            )
-          else if (trip.isScheduled)
-            Row(
-              children: [
-                Expanded(
-                  child: AppButton(
-                    label: 'بدء',
-                    height: 48,
-                    isLoading: state.submitting,
-                    showBusySpinner: false,
-                    onPressed: state.submitting
-                        ? null
-                        : () => _startVerification(context, trip),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: AppButton.secondary(
-                    label: 'رجوع',
-                    height: 48,
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                ),
-              ],
-            )
-          else if (trip.isInProgress && trip.isTransfer)
-            // No self-arrive: the destination warehouse keeper
-            // confirms receipt with the code; the driver refreshes
-            // to see the trip complete once he does.
-            Column(
-              children: [
-                AppButton.turquoise(
-                  label: 'تحديث الحالة',
-                  height: 48,
-                  isLoading: state.submitting,
-                  showBusySpinner: false,
-                  onPressed: state.submitting
-                      ? null
-                      : () {
-                          onTripChanged?.call();
-                          context.read<TripDetailsCubit>().load();
-                        },
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppButton.secondary(
-                  label: 'رجوع',
-                  height: 48,
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-              ],
-            )
-          else if (trip.isInProgress)
-            Column(
-              children: [
-                AppButton.turquoise(
-                  label: 'إنهاء الرحلة / الوصول',
-                  height: 48,
-                  isLoading: state.submitting,
-                  showBusySpinner: false,
-                  onPressed: state.submitting
-                      ? null
-                      : () => _confirmArrive(context, trip, state.tripOtp),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppButton.secondary(
-                  label: 'رجوع',
-                  height: 48,
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-              ],
-            )
-          else
-            AppButton.secondary(
-              label: 'رجوع',
-              height: 48,
-              onPressed: () => Navigator.of(context).maybePop(),
+          if (trip.checkStage != null &&
+              !trip.driverCheckedAt(trip.checkStage!)) ...[
+            AppButton(
+              label: 'التحقق من الشحنات',
+              height: 52,
+              isLoading: state.submitting,
+              showBusySpinner: false,
+              onPressed: state.submitting
+                  ? null
+                  : () => _openShipmentCheck(context, trip),
             ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (trip.checkStage != null) ...[
+            AppButton.turquoise(
+              label: 'تحديث الحالة',
+              height: 48,
+              isLoading: state.submitting,
+              showBusySpinner: false,
+              onPressed: state.submitting
+                  ? null
+                  : () {
+                      onTripChanged?.call();
+                      context.read<TripDetailsCubit>().load();
+                    },
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          AppButton.secondary(
+            label: 'رجوع',
+            height: 48,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
           const SizedBox(height: AppSpacing.md),
         ],
       ),
@@ -555,91 +375,4 @@ String _formatDateTime(DateTime time) {
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(time.day)}/${two(time.month)}/${time.year} '
       '${two(time.hour)}:${two(time.minute)}';
-}
-
-/// Arrive confirmation: the trip OTP, prefilled from the code the
-/// driver already holds (secure storage), editable in case it was
-/// re-read from the notifications list. Pops with the 6-digit code,
-/// or `null` when the driver backs out.
-class _ArriveCodeDialog extends StatefulWidget {
-  const _ArriveCodeDialog({required this.trip, required this.initialCode});
-
-  final DriverTrip trip;
-  final String initialCode;
-
-  @override
-  State<_ArriveCodeDialog> createState() => _ArriveCodeDialogState();
-}
-
-class _ArriveCodeDialogState extends State<_ArriveCodeDialog> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.initialCode,
-  );
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final complete = _controller.text.trim().length == 6;
-    // Explicit content width: AlertDialog sizes itself by intrinsic
-    // width, which the boxes' LayoutBuilder cannot answer.
-    final contentWidth = (MediaQuery.sizeOf(context).width - 80).clamp(
-      240.0,
-      360.0,
-    );
-    return AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.xxl,
-      ),
-      icon: const AppLottie(
-        asset: AppLottieAssets.phoneVerification,
-        size: 72,
-        repeat: false,
-      ),
-      title: const Text('إنهاء الرحلة'),
-      content: SizedBox(
-        width: contentWidth,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'وصلت إلى فرع الوجهة؟ أدخل رمز الرحلة الذي حصلت '
-              'عليه عند بدء الرحلة ${widget.trip.tripNumber} — سيحوّل '
-              'إنهاء الرحلة شحناتها إلى «في فرع الوجهة».',
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            OtpCodeField(
-              label: 'رمز الرحلة',
-              controller: _controller,
-              autofocus: _controller.text.isEmpty,
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            // Large single-press confirm: AppButton disables itself
-            // from the first tap, so the arrive code can never be
-            // submitted twice.
-            AppButton(
-              label: 'تأكيد الوصول',
-              height: 56,
-              onPressed: complete
-                  ? () => Navigator.of(context).pop(_controller.text.trim())
-                  : null,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            AppButton.secondary(
-              label: 'رجوع',
-              height: 52,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

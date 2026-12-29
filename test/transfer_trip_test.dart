@@ -207,8 +207,7 @@ void main() {
       expect(trips.single.kind, TripKind.intercity);
     });
 
-    test('depart(transfer) is refused: the source keeper starts it',
-        () async {
+    test('depart(transfer) is refused: the source keeper starts it', () async {
       final remote = DriverRemoteDataSource(FakeApiClient());
       await expectLater(
         remote.depart(1, kind: TripKind.branchTransfer),
@@ -228,6 +227,8 @@ void main() {
     setUp(() {
       driver.departFailure = null;
       driver.departedIds.clear();
+      driver.driverChecks.clear();
+      driver.driverCheckFailure = null;
       driver.tripsData = [];
       clearMockSecureStorage();
     });
@@ -261,47 +262,42 @@ void main() {
       expect(find.text('شحنة واحدة'), findsWidgets);
       expect(find.text('بين فرعين داخل نفس المدينة'), findsOneWidget);
       expect(
-        find.text('قيد الإنجاز — بانتظار تأكيد أمين مخزن فرع الوجهة'),
+        find.text('اعرض نفس الرمز على أمين مخزن فرع الوجهة'),
         findsOneWidget,
       );
       expect(find.textContaining('أمين مخزن فرع الوجهة'), findsWidgets);
       expect(find.text(kTripOtp), findsOneWidget);
-      expect(find.text('رمز التسليم'), findsOneWidget);
+      expect(find.text('رمز الرحلة'), findsOneWidget);
       // The driver cannot complete it himself.
       expect(find.text('إنهاء الرحلة / الوصول'), findsNothing);
       await tester.scrollUntilVisible(find.text('تحديث الحالة'), 200);
       expect(find.text('تحديث الحالة'), findsOneWidget);
     });
 
-    testWidgets(
-      'scheduled one-shipment transfer: waiting for the source '
-      'keeper handover, no driver start',
-      (tester) async {
-        driver.tripsData = [
-          DriverTrip.fromJson(
-            transferTripJson(id: 5, number: 'TRF-000201', status: 'scheduled'),
-          ),
-        ];
-        await pump(
-          tester,
-          const TripDetailsScreen(tripId: 5, kind: TripKind.branchTransfer),
-        );
+    testWidgets('scheduled one-shipment transfer: waiting for the source '
+        'keeper handover, no driver start', (tester) async {
+      driver.tripsData = [
+        DriverTrip.fromJson(
+          transferTripJson(id: 5, number: 'TRF-000201', status: 'scheduled'),
+        ),
+      ];
+      await pump(
+        tester,
+        const TripDetailsScreen(tripId: 5, kind: TripKind.branchTransfer),
+      );
 
-        expect(find.text('شحنة واحدة'), findsWidgets);
-        expect(
-          find.text('بانتظار تسليم الشحنات من أمين مخزن فرع المصدر'),
-          findsOneWidget,
-        );
-        await tester.scrollUntilVisible(find.text('YB-12601'), 200);
-        expect(find.text('YB-12601'), findsOneWidget);
-        expect(find.textContaining('أمين مخزن فرع الوجهة'), findsWidgets);
-        // The keeper's handover starts the trip — no بدء button.
-        expect(find.widgetWithText(ElevatedButton, 'بدء'), findsNothing);
-        await tester.scrollUntilVisible(find.text('تحديث الحالة'), 200);
-        expect(find.text('تحديث الحالة'), findsOneWidget);
-        expect(driver.departedIds, isEmpty);
-      },
-    );
+      expect(find.text('شحنة واحدة'), findsWidgets);
+      await tester.scrollUntilVisible(find.text('YB-12601'), 200);
+      expect(find.text('YB-12601'), findsOneWidget);
+      // The keeper's handover starts the trip — no بدء button;
+      // the driver checks the shipments and presses «تم» first.
+      expect(find.widgetWithText(ElevatedButton, 'بدء'), findsNothing);
+      await tester.scrollUntilVisible(find.text('التحقق من الشحنات'), 200);
+      expect(find.text('التحقق من الشحنات'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('تحديث الحالة'), 200);
+      expect(find.text('تحديث الحالة'), findsOneWidget);
+      expect(driver.departedIds, isEmpty);
+    });
 
     testWidgets('trips list shows the same-city transfer trip', (tester) async {
       driver.tripsData = [

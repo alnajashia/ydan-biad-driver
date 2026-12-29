@@ -52,10 +52,10 @@ class TripDetailsLoaded extends TripDetailsState {
   /// the trip is already in progress — e.g. after an app restart).
   final String? storedOtpCode;
 
-  /// The code the driver currently holds for this trip, if any:
-  /// the one just issued, the transfer code the backend exposes
-  /// while the trip is «قيد الإنجاز», otherwise the stored OTP.
-  String? get tripOtp => departedOtpCode ?? trip.transferCode ?? storedOtpCode;
+  /// The ONE trip code the driver shows both keepers: the one
+  /// just issued, the code the backend carries on the trip
+  /// (assignment / transfer code), otherwise the stored OTP.
+  String? get tripOtp => departedOtpCode ?? trip.code ?? storedOtpCode;
 
   TripDetailsLoaded copyWith({
     DriverTrip? trip,
@@ -92,4 +92,4 @@ class TripDetailsLoaded extends TripDetailsState {
 
 /// A lifecycle transition the driver can trigger from the details
 /// screen.
-enum TripAction { depart, arrive }
+enum TripAction { depart, arrive, driverCheck }
