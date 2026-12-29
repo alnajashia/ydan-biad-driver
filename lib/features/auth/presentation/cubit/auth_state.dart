@@ -15,11 +15,15 @@ class AuthUnknown extends AuthState {
 }
 
 class AuthAuthenticated extends AuthState {
-  const AuthAuthenticated(this.user);
+  const AuthAuthenticated(this.user, {this.staleAt});
   final AppUser user;
 
+  /// Set when this account copy came from the offline cache:
+  /// when it was last fetched live (stale notice on «حسابي»).
+  final DateTime? staleAt;
+
   @override
-  List<Object?> get props => [user];
+  List<Object?> get props => [user, staleAt];
 }
 
 class AuthUnauthenticated extends AuthState {

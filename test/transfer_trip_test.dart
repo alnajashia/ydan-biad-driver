@@ -44,6 +44,7 @@ class FakeApiClient implements ApiClient {
     Map<String, dynamic>? queryParameters,
     bool public = false,
     CancelToken? cancelToken,
+    Map<String, String>? headers,
   }) async {
     if (path == '/driver/trips') {
       return {
@@ -188,7 +189,7 @@ void main() {
   group('DriverRemoteDataSource transfer trips', () {
     test('trips() merges intercity + transfer (ids may collide)', () async {
       final remote = DriverRemoteDataSource(FakeApiClient());
-      final trips = await remote.trips();
+      final trips = (await remote.trips()).data;
       expect(trips, hasLength(2));
       expect(
         trips.map((t) => t.kind),
@@ -202,7 +203,7 @@ void main() {
     test('a backend without the transfer endpoint still lists trips', () async {
       final client = FakeApiClient()..transferMissing = true;
       final remote = DriverRemoteDataSource(client);
-      final trips = await remote.trips();
+      final trips = (await remote.trips()).data;
       expect(trips, hasLength(1));
       expect(trips.single.kind, TripKind.intercity);
     });
@@ -262,10 +263,10 @@ void main() {
       expect(find.text('شحنة واحدة'), findsWidgets);
       expect(find.text('بين فرعين داخل نفس المدينة'), findsOneWidget);
       expect(
-        find.text('اعرض نفس الرمز على أمين مخزن فرع الوجهة'),
+        find.text('اعرض نفس الرمز على أمين مخزن فرع التسليم'),
         findsOneWidget,
       );
-      expect(find.textContaining('أمين مخزن فرع الوجهة'), findsWidgets);
+      expect(find.textContaining('أمين مخزن فرع التسليم'), findsWidgets);
       expect(find.text(kTripOtp), findsOneWidget);
       expect(find.text('رمز الرحلة'), findsOneWidget);
       // The driver cannot complete it himself.

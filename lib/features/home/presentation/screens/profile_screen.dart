@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/stale_notice.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/screens/change_password_screen.dart';
 import '../../../theme/presentation/cubit/theme_cubit.dart';
@@ -102,6 +103,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               vertical: AppSpacing.md,
             ),
             children: [
+              if (context.watch<AuthCubit>().userStaleAt != null) ...[
+                StaleNotice(fetchedAt: context.watch<AuthCubit>().userStaleAt),
+                const SizedBox(height: AppSpacing.md),
+              ],
               // Identity card.
               HomeCard(
                 child: Column(

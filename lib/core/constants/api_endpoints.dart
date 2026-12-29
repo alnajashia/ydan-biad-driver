@@ -50,7 +50,20 @@ abstract final class ApiEndpoints {
       '/driver/trips/$id/confirm-shipments';
   static String driverTransferTripConfirmShipments(Object id) =>
       '/driver/transfer-trips/$id/confirm-shipments';
+
+  /// Legacy singular alias (older builds); the canonical list is
+  /// [driverVehicles]. Both answer `{vehicles: [...]}`.
   static const String driverVehicle = '/driver/vehicle';
+
+  /// The driver's own vehicles (Ahmed, 2026-12-29): GET list,
+  /// POST add (type/model/year?/plate_number/status/max_load_kg),
+  /// PATCH one vehicle with ONLY status + max_load_kg — plate,
+  /// type, model and year are immutable from the driver side.
+  static const String driverVehicles = '/driver/vehicles';
+  static String driverVehicleById(Object id) => '/driver/vehicles/$id';
+
+  /// Unified public reference payload (vehicle_types catalog).
+  static const String reference = '/reference';
 
   // Flexible branch-to-branch transfer trips assigned to this
   // driver (Ahmed, 2026-12-28): 1..n shipments, same-city allowed.
@@ -66,6 +79,17 @@ abstract final class ApiEndpoints {
   // assigned driver may depart/arrive his own trips).
   static String tripDepart(Object id) => '/trips/$id/depart';
   static String tripArrive(Object id) => '/trips/$id/arrive';
+
+  // Hold / resume (Ahmed, 2026-12-29): the assigned driver puts
+  // his own «لم تُنجز» / «قيد الإنجاز» trip «معلقة» (optional
+  // `hold_reason`) and later resumes it to its previous status.
+  // Transfer trips follow their read path's prefix.
+  static String tripHold(Object id) => '/trips/$id/hold';
+  static String tripResume(Object id) => '/trips/$id/resume';
+  static String driverTransferTripHold(Object id) =>
+      '/driver/transfer-trips/$id/hold';
+  static String driverTransferTripResume(Object id) =>
+      '/driver/transfer-trips/$id/resume';
 
   // Shared notifications (every authenticated active user).
   static const String notifications = '/notifications';

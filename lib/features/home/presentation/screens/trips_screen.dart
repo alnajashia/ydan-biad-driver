@@ -5,6 +5,7 @@ import '../../../../core/constants/app_enums.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_states.dart';
+import '../../../../core/widgets/stale_notice.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../cubit/trips_cubit.dart';
 import '../widgets/home_chrome.dart';
@@ -61,7 +62,8 @@ class _TripsScreenState extends State<TripsScreen> {
         .where(
           (trip) =>
               trip.status == TripStatus.scheduled ||
-              trip.status == TripStatus.inProgress,
+              trip.status == TripStatus.inProgress ||
+              trip.status == TripStatus.onHold,
         )
         .toList();
     final completed = visible
@@ -79,6 +81,10 @@ class _TripsScreenState extends State<TripsScreen> {
           vertical: AppSpacing.md,
         ),
         children: [
+          if (state.staleAt != null) ...[
+            StaleNotice(fetchedAt: state.staleAt),
+            const SizedBox(height: AppSpacing.md),
+          ],
           TextField(
             controller: _searchCtrl,
             decoration: InputDecoration(
@@ -151,7 +157,7 @@ class _TripsScreenState extends State<TripsScreen> {
             ],
             if (completed.isNotEmpty) ...[
               Text(
-                'رحلات سابقة (مكتملة)',
+                'رحلات سابقة (منجزة)',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w700,
@@ -304,9 +310,7 @@ class _ActiveTripCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              StatusChip(
-                label: trip.isInProgress ? 'قيد الإنجاز' : 'تبدأ قريباً',
-              ),
+              StatusChip(label: trip.status.label),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -361,7 +365,7 @@ class _CompletedTripRow extends StatelessWidget {
     required this.fromName,
     required this.toName,
     required this.onTap,
-    this.chipLabel = 'مكتملة',
+    this.chipLabel = 'منجزة',
   });
 
   final DriverTrip trip;
@@ -435,7 +439,7 @@ class _CompletedTripRow extends StatelessWidget {
             ),
             StatusChip(
               label: chipLabel,
-              icon: chipLabel == 'مكتملة' ? Icons.check : null,
+              icon: chipLabel == 'منجزة' ? Icons.check : null,
             ),
           ],
         ),

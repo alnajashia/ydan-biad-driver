@@ -42,14 +42,15 @@ class TripsCubit extends Cubit<TripsState> {
           emit(TripsError(failure.message));
         }
       },
-      (trips) => emit(
+      (cached) => emit(
         TripsLoaded(
-          trips: trips,
+          trips: cached.data,
+          staleAt: cached.isStale ? cached.fetchedAt : null,
           branches: branchesResult.fold(
             (_) => previous is TripsLoaded
                 ? previous.branches
                 : BranchDirectory.empty,
-            BranchDirectory.fromList,
+            (branches) => BranchDirectory.fromList(branches.data),
           ),
           filter: previous is TripsLoaded ? previous.filter : null,
           query: previous is TripsLoaded ? previous.query : '',

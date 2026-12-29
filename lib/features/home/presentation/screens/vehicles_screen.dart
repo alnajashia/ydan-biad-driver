@@ -4,19 +4,81 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_enums.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_states.dart';
+import '../../../../core/widgets/stale_notice.dart';
 import '../../domain/entities/vehicle.dart';
 import '../cubit/vehicles_cubit.dart';
 import '../widgets/home_chrome.dart';
+import 'vehicle_form_screen.dart';
 
-/// «إدارة السيارات» — the driver's vehicles from GET /driver/vehicle.
-///
-/// Vehicles are registered to the driver by the administration;
-/// the backend exposes no "choose current vehicle" endpoint, so
-/// this screen is an honest read-only list (the design's
-/// select-and-confirm step has no server counterpart).
-class VehiclesScreen extends StatelessWidget {
+/// «إدارة السيارات» — the driver's own vehicles
+/// (GET /driver/vehicles). He adds vehicles himself; any number
+/// may be تعمل at once (لا تعمل = faulty). After adding, only
+/// الحمولة القصوى and تعمل/لا تعمل may change — plate, type,
+/// model and year are read-only.
+class VehiclesScreen extends StatefulWidget {
   const VehiclesScreen({super.key});
+
+  @override
+  State<VehiclesScreen> createState() => _VehiclesScreenState();
+}
+
+class _VehiclesScreenState extends State<VehiclesScreen> {
+  final _searchCtrl = TextEditingController();
+  String _query = '';
+
+  /// Null = الكل; otherwise تعمل / لا تعمل only.
+  VehicleStatus? _filter;
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openAdd() async {
+    final cubit = context.read<VehiclesCubit>();
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => VehicleFormScreen.add(cubit: cubit),
+      ),
+    );
+  }
+
+  Future<void> _openEdit(Vehicle vehicle) async {
+    final cubit = context.read<VehiclesCubit>();
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => VehicleFormScreen.edit(cubit: cubit, vehicle: vehicle),
+      ),
+    );
+  }
+
+  Future<void> _toggle(Vehicle vehicle) async {
+    final failure = await context.read<VehiclesCubit>().toggleStatus(vehicle);
+    if (failure != null && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(failure.message)));
+    }
+  }
+
+  List<Vehicle> _visible(List<Vehicle> vehicles) {
+    final query = _query.trim().toLowerCase();
+    return vehicles.where((vehicle) {
+      if (_filter != null && vehicle.status != _filter) return false;
+      if (query.isEmpty) return true;
+      final haystack = [
+        vehicle.name,
+        vehicle.plateNumber,
+        vehicle.displayTypeLabel ?? '',
+        vehicle.year?.toString() ?? '',
+      ].join(' ').toLowerCase();
+      return haystack.contains(query);
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,10 +96,7 @@ class VehiclesScreen extends StatelessWidget {
                 message: message,
                 onRetry: () => context.read<VehiclesCubit>().load(),
               ),
-              VehiclesLoaded(:final vehicles) => _buildList(
-                context,
-                vehicles,
-              ),
+              VehiclesLoaded() => _buildList(context, state),
             };
           },
         ),
@@ -45,56 +104,137 @@ class VehiclesScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildList(BuildContext context, List<Vehicle> vehicles) {
+  Widget _buildList(BuildContext context, VehiclesLoaded state) {
     final theme = Theme.of(context);
+    final vehicles = state.vehicles;
+    final visible = _visible(vehicles);
+    final working = vehicles.where((v) => v.isWorking).length;
     return RefreshIndicator(
       onRefresh: () => context.read<VehiclesCubit>().refresh(),
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
         ),
         children: [
-          if (vehicles.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: AppSpacing.xxl),
+          if (state.staleAt != null) ...[
+            StaleNotice(fetchedAt: state.staleAt),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          AppButton(
+            label: 'إضافة مركبة',
+            icon: Icons.add,
+            showBusySpinner: false,
+            onPressed: _openAdd,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          TextField(
+            controller: _searchCtrl,
+            decoration: InputDecoration(
+              hintText: 'ابحث برقم المركبة أو الموديل أو النوع',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.clear),
+                      tooltip: 'مسح البحث',
+                      onPressed: () {
+                        _searchCtrl.clear();
+                        setState(() => _query = '');
+                      },
+                    ),
+            ),
+            onChanged: (value) => setState(() => _query = value),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _filterChip(null, 'الكل (${vehicles.length})'),
+                _filterChip(VehicleStatus.active, 'تعمل ($working)'),
+                _filterChip(
+                  VehicleStatus.inactive,
+                  'لا تعمل (${vehicles.length - working})',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            'مركباتي المسجلة • ${Formatters.vehicles(visible.length)}',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (visible.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xxl),
               child: AppEmptyView(
                 icon: Icons.directions_car_outlined,
-                message: 'لا توجد مركبات مسجلة باسمك بعد',
+                message: vehicles.isEmpty
+                    ? 'لا توجد مركبات مسجلة باسمك بعد'
+                    : 'لا توجد نتائج مطابقة لبحثك',
+                actionLabel: vehicles.isEmpty ? 'إضافة مركبة' : null,
+                onAction: vehicles.isEmpty ? _openAdd : null,
               ),
             )
-          else ...[
-            Text(
-              'مركباتي المسجلة',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
+          else
+            for (final vehicle in visible) ...[
+              _VehicleCard(
+                vehicle: vehicle,
+                busy: state.busyIds.contains(vehicle.id),
+                onToggle: () => _toggle(vehicle),
+                onEdit: () => _openEdit(vehicle),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            for (final vehicle in vehicles) ...[
-              _VehicleCard(vehicle: vehicle),
               const SizedBox(height: AppSpacing.md),
             ],
-          ],
         ],
+      ),
+    );
+  }
+
+  Widget _filterChip(VehicleStatus? status, String label) {
+    final isSelected = _filter == status;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: isSelected,
+        onSelected: (_) => setState(() => _filter = status),
+        selectedColor: AppColors.primaryLight,
+        labelStyle: TextStyle(
+          color: isSelected ? AppColors.primary : null,
+          fontWeight: isSelected ? FontWeight.w700 : null,
+        ),
       ),
     );
   }
 }
 
 class _VehicleCard extends StatelessWidget {
-  const _VehicleCard({required this.vehicle});
+  const _VehicleCard({
+    required this.vehicle,
+    required this.busy,
+    required this.onToggle,
+    required this.onEdit,
+  });
 
   final Vehicle vehicle;
+  final bool busy;
+  final VoidCallback onToggle;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isActive = vehicle.status == VehicleStatus.active;
+    final isWorking = vehicle.isWorking;
     return HomeCard(
-      borderColor: isActive ? AppColors.secondary : null,
-      borderWidth: isActive ? 1.5 : 1,
+      borderColor: isWorking ? AppColors.secondary : null,
+      borderWidth: isWorking ? 1.5 : 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -132,12 +272,46 @@ class _VehicleCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (vehicle.status != null)
-                StatusChip(label: vehicle.status!.label),
+              StatusChip(
+                label: isWorking ? 'تعمل' : 'لا تعمل',
+                background: isWorking
+                    ? AppColors.successLight
+                    : AppColors.errorLight,
+                foreground: isWorking ? AppColors.success : AppColors.error,
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
           InfoBox(label: 'الحمولة القصوى', value: vehicle.capacityText),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  isWorking ? 'تعمل' : 'لا تعمل',
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (busy)
+                const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                )
+              else
+                Switch(value: isWorking, onChanged: (_) => onToggle()),
+              const SizedBox(width: AppSpacing.sm),
+              AppButton.secondary(
+                label: 'تعديل',
+                icon: Icons.edit_outlined,
+                expanded: false,
+                showBusySpinner: false,
+                onPressed: busy ? null : onEdit,
+              ),
+            ],
+          ),
         ],
       ),
     );

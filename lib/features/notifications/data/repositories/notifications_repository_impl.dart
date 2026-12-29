@@ -1,3 +1,5 @@
+import '../../../../core/errors/exceptions.dart';
+import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_mapper.dart';
 import '../../../../core/utils/result.dart';
 import '../../domain/entities/app_notification.dart';
@@ -14,10 +16,24 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
       _guard(() => _remote.notifications(page: page));
 
   @override
-  Future<Result<void>> markRead(int id) => _guard(() => _remote.markRead(id));
+  // Mutations are online-only: offline «غير متصل بالإنترنت»,
+  // never queued or replayed.
+  Future<Result<void>> markRead(int id) =>
+      _mutation(() => _remote.markRead(id));
 
   @override
-  Future<Result<void>> markAllRead() => _guard(() => _remote.markAllRead());
+  Future<Result<void>> markAllRead() => _mutation(() => _remote.markAllRead());
+
+  Future<Result<T>> _mutation<T>(Future<T> Function() call) async {
+    try {
+      return Success(await call());
+    } catch (e) {
+      if (e is NoInternetException || e is RequestTimeoutException) {
+        return const ResultFailure(NetworkFailure('غير متصل بالإنترنت'));
+      }
+      return ResultFailure(mapExceptionToFailure(e));
+    }
+  }
 
   Future<Result<T>> _guard<T>(Future<T> Function() call) async {
     try {

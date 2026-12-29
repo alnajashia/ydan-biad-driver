@@ -116,13 +116,21 @@ class DioApiClient implements ApiClient {
     return future;
   }
 
-  Options _options({required bool public, String? idempotencyKey}) =>
-      Options(
-        extra: {'public': public},
-        headers: idempotencyKey == null
-            ? null
-            : {'Idempotency-Key': idempotencyKey},
-      );
+  Options _options({
+    required bool public,
+    String? idempotencyKey,
+    Map<String, String>? headers,
+  }) => Options(
+    extra: {'public': public},
+    headers: {...?headers, 'Idempotency-Key': ?idempotencyKey},
+    // A conditional GET (If-None-Match) may answer a bodyless
+    // 304; that is a success for the cache, not an error.
+    validateStatus: headers == null || !headers.containsKey('If-None-Match')
+        ? null
+        : (status) =>
+              status != null &&
+              ((status >= 200 && status < 300) || status == 304),
+  );
 
   @override
   Future<Object?> get(
@@ -130,11 +138,12 @@ class DioApiClient implements ApiClient {
     Map<String, dynamic>? queryParameters,
     bool public = false,
     CancelToken? cancelToken,
+    Map<String, String>? headers,
   }) => _send(
     () => _dio.get<Object?>(
       path,
       queryParameters: queryParameters,
-      options: _options(public: public),
+      options: _options(public: public, headers: headers),
       cancelToken: cancelToken,
     ),
   );
@@ -249,12 +258,11 @@ class DioApiClient implements ApiClient {
     void Function(int sent, int total)? onProgress,
     CancelToken? cancelToken,
   }) {
-    final identity = _identity(
-      'UPLOAD',
-      path,
-      {'file': filePath, 'field': fieldName, ...?fields},
-      null,
-    );
+    final identity = _identity('UPLOAD', path, {
+      'file': filePath,
+      'field': fieldName,
+      ...?fields,
+    }, null);
     return _guarded(identity, () async {
       final form = FormData.fromMap({
         ...?fields,
@@ -281,6 +289,7 @@ class DioApiClient implements ApiClient {
   Future<Object?> _send(Future<Response<Object?>> Function() request) async {
     try {
       final response = await request();
+      if (response.statusCode == 304) return const ApiNotModified();
       return response.data;
     } on DioException catch (e) {
       throw mapDioError(e);

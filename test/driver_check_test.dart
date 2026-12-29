@@ -45,6 +45,7 @@ class _FakeApiClient implements ApiClient {
     Map<String, dynamic>? queryParameters,
     bool public = false,
     CancelToken? cancelToken,
+    Map<String, String>? headers,
   }) async => tripResponse;
 
   @override

@@ -45,12 +45,13 @@ class TripDetailsCubit extends Cubit<TripDetailsState> {
     final storedOtp = _isTransfer ? null : await _otpStore.readOtp(tripId);
     tripResult.fold(
       (failure) => emit(TripDetailsError(failure.message)),
-      (trip) => emit(
+      (cached) => emit(
         TripDetailsLoaded(
-          trip: trip,
+          trip: cached.data,
+          staleAt: cached.isStale ? cached.fetchedAt : null,
           branches: branchesResult.fold(
             (_) => BranchDirectory.empty,
-            BranchDirectory.fromList,
+            (branches) => BranchDirectory.fromList(branches.data),
           ),
           storedOtpCode: storedOtp,
         ),
@@ -176,6 +177,60 @@ class TripDetailsCubit extends Cubit<TripDetailsState> {
     );
   }
 
+  /// «تعليق»: «لم تُنجز» / «قيد الإنجاز» → «معلقة», with an
+  /// optional reason. Single-press: a second call while one is
+  /// in flight (or from any other status) does nothing.
+  Future<void> hold({String? reason}) async {
+    final current = state;
+    if (current is! TripDetailsLoaded || current.submitting) return;
+    if (!current.trip.canHold) return;
+    emit(current.copyWith(submitting: true, clearActionError: true));
+    final result = await _repository.hold(tripId, kind: kind, reason: reason);
+    final latest = state;
+    if (latest is! TripDetailsLoaded) return;
+    result.fold(
+      (failure) => emit(
+        latest.copyWith(
+          submitting: false,
+          actionError: _actionErrorText(failure.message, failure.fieldErrors),
+        ),
+      ),
+      (trip) => emit(
+        latest.copyWith(
+          trip: trip,
+          submitting: false,
+          completedAction: TripAction.hold,
+        ),
+      ),
+    );
+  }
+
+  /// «استئناف»: «معلقة» → its previous status.
+  Future<void> resume() async {
+    final current = state;
+    if (current is! TripDetailsLoaded || current.submitting) return;
+    if (!current.trip.canResume) return;
+    emit(current.copyWith(submitting: true, clearActionError: true));
+    final result = await _repository.resume(tripId, kind: kind);
+    final latest = state;
+    if (latest is! TripDetailsLoaded) return;
+    result.fold(
+      (failure) => emit(
+        latest.copyWith(
+          submitting: false,
+          actionError: _actionErrorText(failure.message, failure.fieldErrors),
+        ),
+      ),
+      (trip) => emit(
+        latest.copyWith(
+          trip: trip,
+          submitting: false,
+          completedAction: TripAction.resume,
+        ),
+      ),
+    );
+  }
+
   /// The backend's state-guard 422s are English sentences; translate
   /// the known ones, and surface anything else exactly as the
   /// server sent it — never swallow it.
@@ -184,7 +239,7 @@ class TripDetailsCubit extends Cubit<TripDetailsState> {
     Map<String, List<String>> fieldErrors,
   ) {
     final codeError = fieldErrors['code'];
-    final statusError = fieldErrors['status'];
+    final statusError = fieldErrors['status'] ?? fieldErrors['hold_reason'];
     final raw = (codeError != null && codeError.isNotEmpty)
         ? codeError.first
         : (statusError != null && statusError.isNotEmpty)
@@ -192,7 +247,7 @@ class TripDetailsCubit extends Cubit<TripDetailsState> {
         : message;
     return switch (raw) {
       'Only a scheduled trip can depart.' =>
-        'لا يمكن بدء الرحلة: الرحلة ليست في حالة «مجدولة». حدّث الصفحة وحاول مجدداً.',
+        'لا يمكن بدء الرحلة: الرحلة ليست في حالة «لم تُنجز». حدّث الصفحة وحاول مجدداً.',
       'Only an in-progress trip can arrive.' =>
         'لا يمكن إنهاء الرحلة: الرحلة ليست «قيد الإنجاز» حالياً. حدّث الصفحة وحاول مجدداً.',
       'Verification code is invalid or expired.' =>

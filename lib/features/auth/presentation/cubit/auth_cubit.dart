@@ -36,14 +36,24 @@ class AuthCubit extends Cubit<AuthState> {
     _ => null,
   };
 
+  /// When the on-screen account copy was last fetched live, set
+  /// only while it is the offline cached copy.
+  DateTime? get userStaleAt => switch (state) {
+    AuthAuthenticated(:final staleAt) => staleAt,
+    _ => null,
+  };
+
   /// Called once at app start.
   Future<void> appStarted() async {
     if (_restoring) return;
     _restoring = true;
     AppUser? user;
+    DateTime? staleAt;
     try {
       final restored = await _restoreSession(const NoParams());
-      user = restored.valueOrNull;
+      final cached = restored.valueOrNull;
+      user = cached?.data;
+      staleAt = (cached?.isStale ?? false) ? cached!.fetchedAt : null;
     } catch (_) {
       // Restoration must never trap the app before first paint:
       // any failure simply means "signed out".
@@ -52,7 +62,7 @@ class AuthCubit extends Cubit<AuthState> {
     _restoring = false;
     if (user != null) {
       SessionGuard.reset();
-      emit(AuthAuthenticated(user));
+      emit(AuthAuthenticated(user, staleAt: staleAt));
     } else if (SessionGuard.isLatched) {
       // Suspended while restoring: keep the «تم إيقاف حسابك»
       // notice instead of a plain signed-out state.
@@ -73,10 +83,14 @@ class AuthCubit extends Cubit<AuthState> {
     _refreshingUser = true;
     try {
       final restored = await _restoreSession(const NoParams());
-      final user = restored.valueOrNull;
+      final cached = restored.valueOrNull;
+      final user = cached?.data;
       if (state is! AuthAuthenticated) return;
       if (user != null) {
-        if (user != currentUser) emit(AuthAuthenticated(user));
+        final staleAt = (cached?.isStale ?? false) ? cached!.fetchedAt : null;
+        if (user != currentUser || staleAt != userStaleAt) {
+          emit(AuthAuthenticated(user, staleAt: staleAt));
+        }
       } else if (SessionGuard.isLatched) {
         emit(AuthUnauthenticated(error: ErrorMessages.accountSuspendedNotice));
       }

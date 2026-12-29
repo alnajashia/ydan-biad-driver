@@ -11,6 +11,7 @@ import '../network/interceptors/auth_interceptor.dart';
 import '../network/interceptors/logging_interceptor.dart';
 import '../network/interceptors/token_refresh_interceptor.dart';
 import '../network/network_info.dart';
+import '../reference/reference_data.dart';
 import '../storage/cache_helper.dart';
 import '../storage/token_storage.dart';
 
@@ -55,5 +56,11 @@ abstract final class Injection {
       return dio;
     });
     sl.registerLazySingleton<ApiClient>(() => DioApiClient(sl()));
+
+    // Unified reference payload: cached labels from the first
+    // frame; main revalidates it (ETag) in the background.
+    final reference = ReferenceService(sl<ApiClient>(), cache);
+    sl.registerSingleton<ReferenceService>(reference);
+    reference.loadCached();
   }
 }

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ydan_biad_driver/core/offline/cached_data.dart';
 import 'package:ydan_biad_driver/core/errors/dio_error_mapper.dart';
 import 'package:ydan_biad_driver/core/errors/error_messages.dart';
 import 'package:ydan_biad_driver/core/errors/error_model.dart';
@@ -65,7 +66,8 @@ class _FakeAuthRepository implements AuthRepository {
   Future<Result<void>> logout() async => const Success(null);
 
   @override
-  Future<Result<AppUser?>> restoreSession() async => const Success(null);
+  Future<Result<CachedData<AppUser>?>> restoreSession() async =>
+      const Success(null);
 }
 
 Widget _host(Widget screen) {

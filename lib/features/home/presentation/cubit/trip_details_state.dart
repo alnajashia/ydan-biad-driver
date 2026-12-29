@@ -28,6 +28,7 @@ class TripDetailsLoaded extends TripDetailsState {
     this.completedAction,
     this.departedOtpCode,
     this.storedOtpCode,
+    this.staleAt,
   });
 
   final DriverTrip trip;
@@ -52,6 +53,10 @@ class TripDetailsLoaded extends TripDetailsState {
   /// the trip is already in progress — e.g. after an app restart).
   final String? storedOtpCode;
 
+  /// Set when this detail (with its shipments) came from the
+  /// offline cache: when it was last fetched live.
+  final DateTime? staleAt;
+
   /// The ONE trip code the driver shows both keepers: the one
   /// just issued, the code the backend carries on the trip
   /// (assignment / transfer code), otherwise the stored OTP.
@@ -66,6 +71,8 @@ class TripDetailsLoaded extends TripDetailsState {
     String? departedOtpCode,
     String? storedOtpCode,
     bool clearStoredOtp = false,
+    DateTime? staleAt,
+    bool clearStale = false,
   }) => TripDetailsLoaded(
     trip: trip ?? this.trip,
     branches: branches,
@@ -76,6 +83,7 @@ class TripDetailsLoaded extends TripDetailsState {
     storedOtpCode: clearStoredOtp
         ? null
         : (storedOtpCode ?? this.storedOtpCode),
+    staleAt: clearStale ? null : (staleAt ?? this.staleAt),
   );
 
   @override
@@ -87,9 +95,10 @@ class TripDetailsLoaded extends TripDetailsState {
     completedAction,
     departedOtpCode,
     storedOtpCode,
+    staleAt,
   ];
 }
 
 /// A lifecycle transition the driver can trigger from the details
 /// screen.
-enum TripAction { depart, arrive, driverCheck }
+enum TripAction { depart, arrive, driverCheck, hold, resume }

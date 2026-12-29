@@ -1,3 +1,4 @@
+import '../../../../core/offline/cached_data.dart';
 import '../../../../core/utils/result.dart';
 import '../entities/app_user.dart';
 
@@ -43,6 +44,7 @@ abstract interface class AuthRepository {
   Future<Result<void>> logout();
 
   /// The user from a previous session, if tokens still exist:
-  /// cached copy first, refreshed from GET /user when possible.
-  Future<Result<AppUser?>> restoreSession();
+  /// refreshed from GET /me when possible; offline the cached
+  /// account is served marked stale (with its fetch time).
+  Future<Result<CachedData<AppUser>?>> restoreSession();
 }

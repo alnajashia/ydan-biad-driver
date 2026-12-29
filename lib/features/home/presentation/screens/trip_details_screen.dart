@@ -5,8 +5,10 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_states.dart';
+import '../../../../core/widgets/stale_notice.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../cubit/trip_details_cubit.dart';
+import '../widgets/hold_reason_dialog.dart';
 import '../widgets/home_chrome.dart';
 import 'shipment_verification_screen.dart';
 
@@ -67,6 +69,13 @@ class _TripDetailsView extends StatelessWidget {
     }
   }
 
+  Future<void> _confirmHold(BuildContext context) async {
+    final reason = await showHoldReasonDialog(context);
+    if (reason != null && context.mounted) {
+      context.read<TripDetailsCubit>().hold(reason: reason);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -98,6 +107,10 @@ class _TripDetailsView extends StatelessWidget {
           vertical: AppSpacing.md,
         ),
         children: [
+          if (state.staleAt != null) ...[
+            StaleNotice(fetchedAt: state.staleAt),
+            const SizedBox(height: AppSpacing.md),
+          ],
           HomeCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,6 +193,20 @@ class _TripDetailsView extends StatelessWidget {
                   ),
                 if (trip.notes != null && trip.notes!.isNotEmpty)
                   _DetailRow(label: 'ملاحظات', value: trip.notes!),
+                if (trip.isOnHold) ...[
+                  if (trip.previousStatus != null)
+                    _DetailRow(
+                      label: 'الحالة قبل التعليق',
+                      value: trip.previousStatus!.label,
+                    ),
+                  if (trip.heldAt != null)
+                    _DetailRow(
+                      label: 'وقت التعليق',
+                      value: _formatDateTime(trip.heldAt!),
+                    ),
+                  if (trip.holdReason != null)
+                    _DetailRow(label: 'سبب التعليق', value: trip.holdReason!),
+                ],
               ],
             ),
           ),
@@ -190,11 +217,11 @@ class _TripDetailsView extends StatelessWidget {
             Text(
               trip.driverCheckedAt(trip.checkStage!)
                   ? (trip.isScheduled
-                        ? 'بانتظار أمين مخزن فرع المصدر'
-                        : 'بانتظار أمين مخزن فرع الوجهة')
+                        ? 'بانتظار أمين مخزن فرع الإرسال'
+                        : 'بانتظار أمين مخزن فرع التسليم')
                   : (trip.isScheduled
-                        ? 'اعرض هذا الرمز على أمين مخزن فرع المصدر'
-                        : 'اعرض نفس الرمز على أمين مخزن فرع الوجهة'),
+                        ? 'اعرض هذا الرمز على أمين مخزن فرع الإرسال'
+                        : 'اعرض نفس الرمز على أمين مخزن فرع التسليم'),
               style: theme.textTheme.bodyLarge?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -266,6 +293,26 @@ class _TripDetailsView extends StatelessWidget {
                       onTripChanged?.call();
                       context.read<TripDetailsCubit>().load();
                     },
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (trip.isOnHold) ...[
+            AppButton.turquoise(
+              label: 'استئناف',
+              height: 48,
+              isLoading: state.submitting,
+              onPressed: state.submitting
+                  ? null
+                  : () => context.read<TripDetailsCubit>().resume(),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ] else if (trip.canHold) ...[
+            AppButton.secondary(
+              label: 'تعليق',
+              height: 48,
+              isLoading: state.submitting,
+              showBusySpinner: false,
+              onPressed: state.submitting ? null : () => _confirmHold(context),
             ),
             const SizedBox(height: AppSpacing.md),
           ],
@@ -362,6 +409,11 @@ class _ShipmentRow extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xs),
                   StatusChip(label: shipment.status!.label),
                 ],
+                if (shipment.isOnHold && shipment.holdReason != null)
+                  Text(
+                    'سبب التعليق: ${shipment.holdReason}',
+                    style: theme.textTheme.bodyMedium,
+                  ),
               ],
             ),
           ),

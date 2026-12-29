@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ydan_biad_driver/core/constants/app_enums.dart';
 import 'package:ydan_biad_driver/core/di/injection.dart';
 import 'package:ydan_biad_driver/core/errors/failure.dart';
+import 'package:ydan_biad_driver/core/offline/cached_data.dart';
 import 'package:ydan_biad_driver/core/utils/result.dart';
 import 'package:ydan_biad_driver/features/auth/auth.dart';
 import 'package:ydan_biad_driver/features/home/home.dart';
@@ -198,7 +199,8 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<Result<AppUser?>> restoreSession() async => Success(sessionUser);
+  Future<Result<CachedData<AppUser>?>> restoreSession() async =>
+      Success(sessionUser == null ? null : CachedData.fresh(sessionUser!));
 }
 
 /// The trip OTP the fake depart returns — the one code per trip
@@ -251,11 +253,27 @@ void clearMockSecureStorage() => _mockSecureStorage.clear();
 class FakeDriverRepository implements DriverRepository {
   List<DriverTrip> tripsData = [];
   Failure? tripsFailure;
+
+  /// When set, reads serve their data as an offline cached copy
+  /// fetched at this time (stale notice tests).
+  DateTime? staleAt;
   List<Vehicle> vehiclesData = [];
   Failure? vehiclesFailure;
   List<BranchRef> branchesData = kBranches;
   Failure? departFailure;
+  Failure? addVehicleFailure;
+  Failure? updateVehicleFailure;
+  List<VehicleTypeOption> vehicleTypesData = VehicleTypeOption.fallback;
+  final List<Map<String, Object?>> addedVehicles = [];
+  final List<({int id, double? maxLoadKg, VehicleStatus? status})>
+  updatedVehicles = [];
   Failure? arriveFailure;
+  Failure? holdFailure;
+  Failure? resumeFailure;
+  final List<int> heldIds = [];
+  final List<TripKind> heldKinds = [];
+  final List<String?> heldReasons = [];
+  final List<int> resumedIds = [];
   final List<int> departedIds = [];
   final List<int> arrivedIds = [];
   final List<String> arrivedCodes = [];
@@ -265,17 +283,22 @@ class FakeDriverRepository implements DriverRepository {
   Failure? driverCheckFailure;
 
   @override
-  Future<Result<List<DriverTrip>>> trips({TripStatus? status}) async {
+  Future<Result<CachedData<List<DriverTrip>>>> trips({
+    TripStatus? status,
+  }) async {
     if (tripsFailure != null) return ResultFailure(tripsFailure!);
+    final data = status == null
+        ? List.of(tripsData)
+        : tripsData.where((t) => t.status == status).toList();
     return Success(
-      status == null
-          ? List.of(tripsData)
-          : tripsData.where((t) => t.status == status).toList(),
+      staleAt == null
+          ? CachedData.fresh(data)
+          : CachedData.stale(data, fetchedAt: staleAt),
     );
   }
 
   @override
-  Future<Result<DriverTrip>> trip(
+  Future<Result<CachedData<DriverTrip>>> trip(
     int id, {
     TripKind kind = TripKind.intercity,
   }) async {
@@ -285,7 +308,11 @@ class FakeDriverRepository implements DriverRepository {
     if (found == null) {
       return const ResultFailure(ServerFailure('العنصر المطلوب غير موجود.'));
     }
-    return Success(found);
+    return Success(
+      staleAt == null
+          ? CachedData.fresh(found)
+          : CachedData.stale(found, fetchedAt: staleAt),
+    );
   }
 
   @override
@@ -313,6 +340,47 @@ class FakeDriverRepository implements DriverRepository {
     arrivedIds.add(id);
     arrivedCodes.add(code);
     return Success(_transition(id, TripStatus.completed));
+  }
+
+  @override
+  Future<Result<DriverTrip>> hold(
+    int id, {
+    TripKind kind = TripKind.intercity,
+    String? reason,
+  }) async {
+    if (holdFailure != null) return ResultFailure(holdFailure!);
+    heldIds.add(id);
+    heldKinds.add(kind);
+    heldReasons.add(reason);
+    final index = tripsData.indexWhere((t) => t.id == id && t.kind == kind);
+    final current = tripsData[index];
+    final updated = current.copyWith(
+      status: TripStatus.onHold,
+      previousStatus: current.status,
+      heldAt: DateTime.now(),
+      holdReason: (reason == null || reason.trim().isEmpty)
+          ? null
+          : reason.trim(),
+    );
+    tripsData[index] = updated;
+    return Success(updated);
+  }
+
+  @override
+  Future<Result<DriverTrip>> resume(
+    int id, {
+    TripKind kind = TripKind.intercity,
+  }) async {
+    if (resumeFailure != null) return ResultFailure(resumeFailure!);
+    resumedIds.add(id);
+    final index = tripsData.indexWhere((t) => t.id == id && t.kind == kind);
+    final current = tripsData[index];
+    final updated = current.copyWith(
+      status: current.previousStatus ?? TripStatus.scheduled,
+      clearHold: true,
+    );
+    tripsData[index] = updated;
+    return Success(updated);
   }
 
   DriverTrip _transition(
@@ -355,14 +423,73 @@ class FakeDriverRepository implements DriverRepository {
   }
 
   @override
-  Future<Result<List<Vehicle>>> vehicles() async {
+  Future<Result<CachedData<List<Vehicle>>>> vehicles() async {
     if (vehiclesFailure != null) return ResultFailure(vehiclesFailure!);
-    return Success(List.of(vehiclesData));
+    return Success(
+      staleAt == null
+          ? CachedData.fresh(List.of(vehiclesData))
+          : CachedData.stale(List.of(vehiclesData), fetchedAt: staleAt),
+    );
   }
 
   @override
-  Future<Result<List<BranchRef>>> branches() async =>
-      Success(List.of(branchesData));
+  Future<Result<Vehicle>> addVehicle({
+    required String typeCode,
+    required String model,
+    int? year,
+    required String plateNumber,
+    required VehicleStatus status,
+    required double maxLoadKg,
+  }) async {
+    if (addVehicleFailure != null) return ResultFailure(addVehicleFailure!);
+    addedVehicles.add({
+      'type': typeCode,
+      'model': model,
+      'year': year,
+      'plate_number': plateNumber,
+      'status': status.value,
+      'max_load_kg': maxLoadKg,
+    });
+    final vehicle = Vehicle(
+      id: 100 + vehiclesData.length,
+      model: model,
+      plateNumber: plateNumber,
+      maxLoadKg: maxLoadKg,
+      type: VehicleType.fromValue(typeCode),
+      typeCode: typeCode,
+      year: year,
+      status: status,
+    );
+    vehiclesData = [...vehiclesData, vehicle];
+    return Success(vehicle);
+  }
+
+  @override
+  Future<Result<Vehicle>> updateVehicle(
+    int id, {
+    double? maxLoadKg,
+    VehicleStatus? status,
+  }) async {
+    if (updateVehicleFailure != null) {
+      return ResultFailure(updateVehicleFailure!);
+    }
+    updatedVehicles.add((id: id, maxLoadKg: maxLoadKg, status: status));
+    final index = vehiclesData.indexWhere((v) => v.id == id);
+    final updated = vehiclesData[index].copyWith(
+      maxLoadKg: maxLoadKg,
+      status: status,
+    );
+    vehiclesData[index] = updated;
+    return Success(updated);
+  }
+
+  @override
+  Future<Result<List<VehicleTypeOption>>> vehicleTypes() async =>
+      Success(List.of(vehicleTypesData));
+
+  @override
+  Future<Result<CachedData<List<BranchRef>>>> branches() async =>
+      Success(CachedData.fresh(List.of(branchesData)));
 }
 
 /// Notifications fake with mutable items.

@@ -5,6 +5,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_states.dart';
+import '../../../../core/widgets/stale_notice.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../cubit/trip_details_cubit.dart';
 import '../widgets/home_chrome.dart';
@@ -157,6 +158,10 @@ class _VerificationContentState extends State<_VerificationContent> {
                 vertical: AppSpacing.md,
               ),
               children: [
+                if (state.staleAt != null) ...[
+                  StaleNotice(fetchedAt: state.staleAt),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 Center(
                   child: Text(
                     '#${widget.fallbackTripNumber ?? trip.displayCode}',
@@ -210,8 +215,8 @@ class _VerificationContentState extends State<_VerificationContent> {
                         Expanded(
                           child: Text(
                             stage == DriverCheckStage.source
-                                ? 'تم فحص الشحنات — بانتظار أمين مخزن فرع المصدر'
-                                : 'تم فحص الشحنات — بانتظار أمين مخزن فرع الوجهة',
+                                ? 'تم فحص الشحنات — بانتظار أمين مخزن فرع الإرسال'
+                                : 'تم فحص الشحنات — بانتظار أمين مخزن فرع التسليم',
                             style: theme.textTheme.bodyLarge?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),

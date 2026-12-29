@@ -48,6 +48,9 @@ class TripShipment extends Equatable {
     this.parcels,
     this.parcelsCount,
     this.driverChecked = false,
+    this.previousStatus,
+    this.heldAt,
+    this.holdReason,
   });
 
   final int id;
@@ -68,6 +71,14 @@ class TripShipment extends Equatable {
 
   /// The driver already ticked this shipment off (server flag).
   final bool driverChecked;
+
+  /// Hold record (`previous_status` / `held_at` / `hold_reason`)
+  /// while the shipment itself is «معلقة»; null otherwise.
+  final ShipmentStatus? previousStatus;
+  final DateTime? heldAt;
+  final String? holdReason;
+
+  bool get isOnHold => status == ShipmentStatus.onHold;
 
   String get weightText => Formatters.weightText(totalWeight);
 
@@ -107,6 +118,14 @@ class TripShipment extends Equatable {
             json['checked_by_driver'] ??
             json['driver_checked_at'],
       ),
+      previousStatus: ShipmentStatus.fromValue(
+        json['previous_status']?.toString(),
+      ),
+      heldAt: DateTime.tryParse(json['held_at']?.toString() ?? ''),
+      holdReason: () {
+        final reason = json['hold_reason']?.toString().trim();
+        return (reason == null || reason.isEmpty) ? null : reason;
+      }(),
     );
   }
 
@@ -132,6 +151,9 @@ class TripShipment extends Equatable {
     parcels,
     parcelsCount,
     driverChecked,
+    previousStatus,
+    heldAt,
+    holdReason,
   ];
 }
 
@@ -139,8 +161,8 @@ class TripShipment extends Equatable {
 /// [source] before the source keeper can depart the trip,
 /// [destination] before the destination keeper can receive it.
 enum DriverCheckStage {
-  source('source', 'فرع المصدر'),
-  destination('destination', 'فرع الوجهة');
+  source('source', 'فرع الإرسال'),
+  destination('destination', 'فرع التسليم');
 
   const DriverCheckStage(this.value, this.label);
   final String value;
@@ -208,6 +230,9 @@ class DriverTrip extends Equatable {
     this.unweighedShipmentsCount,
     this.departedAt,
     this.arrivedAt,
+    this.previousStatus,
+    this.heldAt,
+    this.holdReason,
     this.notes,
     this.shipments,
     this.createdAt,
@@ -290,6 +315,13 @@ class DriverTrip extends Equatable {
 
   final DateTime? departedAt;
   final DateTime? arrivedAt;
+
+  /// Hold record while the trip is «معلقة» (`on_hold`): the
+  /// status it returns to on resume, when it was held, and the
+  /// optional reason the carrier gave. Null while not held.
+  final TripStatus? previousStatus;
+  final DateTime? heldAt;
+  final String? holdReason;
   final String? notes;
 
   /// Assigned-shipment summaries — present on the detail response
@@ -310,6 +342,10 @@ class DriverTrip extends Equatable {
     String? tripCode,
     bool? driverCheckedSource,
     bool? driverCheckedDestination,
+    TripStatus? previousStatus,
+    DateTime? heldAt,
+    String? holdReason,
+    bool clearHold = false,
   }) => DriverTrip(
     id: id,
     tripNumber: tripNumber,
@@ -335,6 +371,9 @@ class DriverTrip extends Equatable {
     unweighedShipmentsCount: unweighedShipmentsCount,
     departedAt: departedAt ?? this.departedAt,
     arrivedAt: arrivedAt ?? this.arrivedAt,
+    previousStatus: clearHold ? null : (previousStatus ?? this.previousStatus),
+    heldAt: clearHold ? null : (heldAt ?? this.heldAt),
+    holdReason: clearHold ? null : (holdReason ?? this.holdReason),
     notes: notes,
     shipments: shipments ?? this.shipments,
     createdAt: createdAt,
@@ -380,6 +419,12 @@ class DriverTrip extends Equatable {
   bool get isScheduled => status == TripStatus.scheduled;
   bool get isInProgress => status == TripStatus.inProgress;
   bool get isCompleted => status == TripStatus.completed;
+  bool get isOnHold => status == TripStatus.onHold;
+
+  /// «تعليق» is offered only while «لم تُنجز» / «قيد الإنجاز»;
+  /// «استئناف» only while «معلقة».
+  bool get canHold => isScheduled || isInProgress;
+  bool get canResume => isOnHold;
 
   factory DriverTrip.fromJson(Map<String, dynamic> json) {
     final rawShipments = json['shipments'];
@@ -482,6 +527,9 @@ class DriverTrip extends Equatable {
       arrivedAt: DateTime.tryParse(
         (json['arrived_at'] ?? json['completed_at'])?.toString() ?? '',
       ),
+      previousStatus: TripStatus.fromValue(json['previous_status']?.toString()),
+      heldAt: DateTime.tryParse(json['held_at']?.toString() ?? ''),
+      holdReason: text(json['hold_reason']),
       notes: json['notes']?.toString(),
       shipments: shipments,
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
@@ -640,6 +688,9 @@ class DriverTrip extends Equatable {
     unweighedShipmentsCount,
     departedAt,
     arrivedAt,
+    previousStatus,
+    heldAt,
+    holdReason,
     notes,
     shipments,
     createdAt,

@@ -290,6 +290,7 @@ class _FakeApiClient implements ApiClient {
     Map<String, dynamic>? queryParameters,
     bool public = false,
     CancelToken? cancelToken,
+    Map<String, String>? headers,
   }) async {
     getPaths.add(path);
     if (missingPaths.contains(path)) {
