@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/errors/error_messages.dart';
 import '../../../../core/extensions/context_extensions.dart';
@@ -14,6 +13,10 @@ import 'forgot_password_screen.dart';
 /// The driver login screen: phone + password against POST /login.
 /// Driver accounts are created by the administration — there is no
 /// self-registration in this app.
+///
+/// Flat design exactly like the customer login (Ahmed,
+/// 2026-12-31): the modern logo, the title and the form sit
+/// directly on the background — no card/popup container.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -39,12 +42,14 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _phoneError = _phone.text.trim().isEmpty
           ? 'رقم الهاتف مطلوب'
-          : (AppValidators.normalizeYemeniPhone(_phone.text) == null
-                ? 'أدخل رقم هاتف يمني صحيح (9 أرقام يبدأ بـ 7)'
-                : null);
+          : AppValidators.yemeniPhone(_phone.text);
       _passwordError = _password.text.isEmpty ? 'كلمة المرور مطلوبة' : null;
     });
-    if (_phoneError != null || _passwordError != null) return;
+    if (_phoneError != null || _passwordError != null) {
+      // Surface the field errors; without validate() they never show.
+      _formKey.currentState?.validate();
+      return;
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
     context.read<AuthCubit>().login(
       phone: _phone.text.trim(),
@@ -69,7 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
           body: SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.xl),
+                padding: const EdgeInsets.all(AppSpacing.page),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -77,27 +82,28 @@ class _LoginScreenState extends State<LoginScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Center(
-                        child: SvgPicture.asset(
-                          'assets/images/logo_hands.svg',
-                          width: 110,
+                        child: ClipRRect(
+                          borderRadius: AppRadius.borderXl,
+                          child: Image.asset(
+                            'assets/images/logo_ydan_biad.png',
+                            width: 96,
+                            height: 96,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       Text(
                         'تسجيل الدخول',
                         textAlign: TextAlign.center,
-                        style: context.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: context.textTheme.headlineMedium,
                       ),
-                      const SizedBox(height: AppSpacing.xxl),
+                      const SizedBox(height: AppSpacing.xl),
                       AppTextField(
                         label: 'رقم الهاتف',
                         controller: _phone,
-                        hint: '7XX XXX XXX',
                         keyboardType: TextInputType.phone,
                         textInputAction: TextInputAction.next,
-                        prefixIcon: Icons.phone_outlined,
                         validator: (_) =>
                             _phoneError ?? unauthenticated.errorFor('phone'),
                         onChanged: (_) {
@@ -106,15 +112,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           }
                         },
                       ),
-                      const SizedBox(height: AppSpacing.lg),
+                      const SizedBox(height: AppSpacing.md),
                       AppTextField(
                         label: 'كلمة المرور',
                         controller: _password,
-                        hint: '••••••••',
                         // Eye toggle comes from AppTextField itself.
                         obscureText: true,
                         textInputAction: TextInputAction.done,
-                        prefixIcon: Icons.lock_outline,
                         validator: (_) =>
                             _passwordError ??
                             unauthenticated.errorFor('password'),
@@ -139,24 +143,18 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: const Text('نسيت كلمة المرور؟'),
                         ),
                       ),
-                      if (unauthenticated.error != null) ...[
-                        const SizedBox(height: AppSpacing.lg),
-                        Container(
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          decoration: BoxDecoration(
-                            color: context.colors.errorContainer,
-                            borderRadius: AppRadius.borderMd,
-                          ),
-                          child: Text(
-                            unauthenticated.error!,
-                            textAlign: TextAlign.center,
-                            style: context.textTheme.bodyMedium?.copyWith(
-                              color: context.colors.onErrorContainer,
-                            ),
+                      if (unauthenticated.error != null &&
+                          unauthenticated.fieldErrors.isEmpty) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          unauthenticated.error!,
+                          textAlign: TextAlign.center,
+                          style: context.textTheme.bodySmall?.copyWith(
+                            color: context.colors.error,
                           ),
                         ),
                       ],
-                      const SizedBox(height: AppSpacing.xxl),
+                      const SizedBox(height: AppSpacing.xl),
                       // HTTP 429: the button stays disabled and
                       // grey, counting the backend's wait down
                       // live («حاول بعد X ثانية»), and

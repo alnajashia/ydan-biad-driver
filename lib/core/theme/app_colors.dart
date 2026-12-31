@@ -1,52 +1,85 @@
 import 'package:flutter/material.dart';
 
-/// Brand palette of «يداً بيد», sampled pixel-exact from the approved
-/// design (shipment-request screen):
-/// primary orange `#FD5C01` (filled CTA, active step) and
-/// turquoise `#21C7B1` (outlined secondary action).
+/// Refined brand palette of «يداً بيد» — high-contrast, accessible,
+/// and harmonized across both Light and Dark themes.
+///
+/// Primary: vibrant deep orange `#F05A1A` (strong contrast with white).
+/// Secondary: refined deep teal `#0D9488` (WCAG-friendly with white).
 abstract final class AppColors {
-  // Brand
-  static const Color primary = Color(0xFFFD5C01);
-  static const Color primaryDark = Color(0xFFD94E00);
-  static const Color primaryLight = Color(0xFFFFE9DB);
+  // Brand — Primary (Refined Vibrant Orange)
+  static const Color primary = Color(0xFFF05A1A);
+  static const Color primaryDark = Color(0xFFC8430A);
+  static const Color primaryLight = Color(0xFFFFF1EA);
+  static const Color primaryLightDark = Color(0xFF331D13);
   static const Color onPrimary = Color(0xFFFFFFFF);
 
-  static const Color secondary = Color(0xFF21C7B1);
-  static const Color secondaryDark = Color(0xFF149E8B);
-  static const Color secondaryLight = Color(0xFFDFF7F3);
+  // Brand — Secondary (Deep Modern Teal)
+  static const Color secondary = Color(0xFF0D9488);
+  static const Color secondaryDark = Color(0xFF0F766E);
+  static const Color secondaryLight = Color(0xFFE6F7F5);
+  static const Color secondaryLightDark = Color(0xFF112E2B);
   static const Color onSecondary = Color(0xFFFFFFFF);
 
-  // Light surfaces & text
-  static const Color background = Color(0xFFF7F7FB);
+  // Light surfaces & text (crisp off-white canvas + pure white cards)
+  static const Color background = Color(0xFFF5F6FA);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceMuted = Color(0xFFEFF0F5);
-  static const Color textPrimary = Color(0xFF191A1C);
-  static const Color textSecondary = Color(0xFF6B7280);
+  static const Color surfaceMuted = Color(0xFFEEF0F6);
+  static const Color textPrimary = Color(0xFF111827);
+  static const Color textSecondary = Color(0xFF4B5563);
   static const Color textHint = Color(0xFF9CA3AF);
-  static const Color border = Color(0xFFD8DADE);
-  static const Color borderStrong = Color(0xFF3A3B3F);
-  static const Color divider = Color(0xFFECEEF0);
+  static const Color border = Color(0xFFE2E5EC);
+  static const Color borderStrong = Color(0xFFCBD2DF);
+  static const Color divider = Color(0xFFECEFF4);
 
-  // Dark surfaces & text
-  static const Color backgroundDark = Color(0xFF121315);
-  static const Color surfaceDark = Color(0xFF1C1D20);
-  static const Color surfaceMutedDark = Color(0xFF26272B);
-  static const Color textPrimaryDark = Color(0xFFF5F5F4);
-  static const Color textSecondaryDark = Color(0xFFA7ABB3);
-  static const Color borderDark = Color(0xFF35363B);
-  static const Color dividerDark = Color(0xFF2A2B2F);
+  // Dark surfaces & text — near-black canvas restored from Ahmed's
+  // reference screenshot (2026-12-29): background #101116, cards
+  // #191C25. Muted/border steps stay close so surfaces read as
+  // black, not light grey.
+  static const Color backgroundDark = Color(0xFF101116);
+  static const Color surfaceDark = Color(0xFF191C25);
+  static const Color surfaceMutedDark = Color(0xFF222633);
+  static const Color textPrimaryDark = Color(0xFFF9FAFB);
+  static const Color textSecondaryDark = Color(0xFFA8B0C2);
+  static const Color borderDark = Color(0xFF2C3244);
+  static const Color dividerDark = Color(0xFF242938);
 
-  // Semantic
-  static const Color success = Color(0xFF1F9D66);
-  static const Color successLight = Color(0xFFE2F4EB);
-  static const Color error = Color(0xFFE5484D);
-  static const Color errorLight = Color(0xFFFCE8E9);
-  static const Color warning = Color(0xFFF59E0B);
-  static const Color warningLight = Color(0xFFFEF3D8);
-  static const Color info = Color(0xFF2563EB);
-  static const Color infoLight = Color(0xFFE3EBFC);
+  // Semantic — High-contrast foreground + soft tint pairs
+  static const Color success = Color(0xFF15803D);
+  static const Color successLight = Color(0xFFDCFCE7);
+  static const Color successLightDark = Color(0xFF102B1D);
+
+  static const Color error = Color(0xFFDC2626);
+  static const Color errorLight = Color(0xFFFEE2E2);
+  static const Color errorLightDark = Color(0xFF331618);
+
+  static const Color warning = Color(0xFFB45309);
+  static const Color warningLight = Color(0xFFFEF3C7);
+  static const Color warningLightDark = Color(0xFF2E220D);
+
+  static const Color info = Color(0xFF1D4ED8);
+  static const Color infoLight = Color(0xFFDBEAFE);
+  static const Color infoLightDark = Color(0xFF14233C);
 
   static const Color white = Color(0xFFFFFFFF);
   static const Color black = Color(0xFF000000);
   static const Color transparent = Color(0x00000000);
+
+  // Brightness-aware tint helpers (keep tinted badges/chips readable in Dark Mode)
+  static Color primaryTint(Brightness brightness) =>
+      brightness == Brightness.dark ? primaryLightDark : primaryLight;
+
+  static Color secondaryTint(Brightness brightness) =>
+      brightness == Brightness.dark ? secondaryLightDark : secondaryLight;
+
+  static Color successTint(Brightness brightness) =>
+      brightness == Brightness.dark ? successLightDark : successLight;
+
+  static Color warningTint(Brightness brightness) =>
+      brightness == Brightness.dark ? warningLightDark : warningLight;
+
+  static Color errorTint(Brightness brightness) =>
+      brightness == Brightness.dark ? errorLightDark : errorLight;
+
+  static Color infoTint(Brightness brightness) =>
+      brightness == Brightness.dark ? infoLightDark : infoLight;
 }

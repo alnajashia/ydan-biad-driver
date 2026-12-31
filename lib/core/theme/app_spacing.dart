@@ -14,18 +14,18 @@ abstract final class AppSpacing {
   static const double huge = 40;
   static const double giant = 48;
 
-  /// Standard horizontal page padding (matches the approved design).
+  /// Standard horizontal page padding.
   static const double page = lg;
 
   static const EdgeInsets pagePadding = EdgeInsets.symmetric(horizontal: page);
   static const EdgeInsets cardPadding = EdgeInsets.all(lg);
   static const EdgeInsets fieldContentPadding = EdgeInsets.symmetric(
     horizontal: lg,
-    vertical: 10,
+    vertical: 14,
   );
 }
 
-/// Corner-radius tokens (fields 12, buttons 12, cards 20, sheets 24).
+/// Corner-radius tokens (fields 14-16, buttons 16, cards 16-20, sheets 24).
 abstract final class AppRadius {
   static const double xs = 6;
   static const double sm = 8;

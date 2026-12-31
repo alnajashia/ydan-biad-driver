@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/widgets/app_screen_header.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/info_icon_button.dart';
 import '../../../../core/widgets/stale_notice.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../../notifications/domain/repositories/notifications_repository.dart';
 import '../../../notifications/presentation/screens/notifications_screen.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../cubit/trips_cubit.dart';
@@ -30,79 +31,149 @@ class _HomeScreenState extends State<HomeScreen> {
   // endpoint, so this switch never leaves the device.
   bool _available = true;
 
+  int _unreadCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUnread();
+  }
+
+  /// Bell badge (customer design): the real unread count,
+  /// re-read on entry, on pull-to-refresh and after returning
+  /// from the notifications screen (which marks all read).
+  Future<void> _loadUnread() async {
+    if (!sl.isRegistered<NotificationsRepository>()) return;
+    final result = await sl<NotificationsRepository>().notifications();
+    if (!mounted) return;
+    result.fold((_) {}, (page) {
+      if (mounted) setState(() => _unreadCount = page.unreadCount);
+    });
+  }
+
+  /// «مرحباً» + first and last name only (customer design),
+  /// never the full multi-part name, and no comma.
+  String _greeting(String? fullName) {
+    final parts = (fullName ?? '')
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'مرحباً';
+    final name = parts.length == 1
+        ? parts.first
+        : '${parts.first} ${parts.last}';
+    return 'مرحباً $name';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final user = context.watch<AuthCubit>().currentUser;
 
     return Scaffold(
-      appBar: AppScreenHeader(
-        title: 'الرئيسية',
-        showBack: false,
-        actions: [
-          Tooltip(
-            message: 'الإشعارات',
-            child: InkWell(
-              borderRadius: AppRadius.borderMd,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const NotificationsScreen(),
-                ),
-              ),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerLow,
-                  borderRadius: AppRadius.borderMd,
-                ),
-                child: Icon(
-                  Icons.notifications_none,
-                  color: theme.colorScheme.onSurface,
-                  size: 22,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () => context.read<TripsCubit>().refresh(),
+          onRefresh: () async {
+            await Future.wait([
+              context.read<TripsCubit>().refresh(),
+              _loadUnread(),
+            ]);
+          },
           child: ListView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.md,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.lg,
+              AppSpacing.page,
+              AppSpacing.xxl,
             ),
             children: [
-              // Greeting row — peach avatar + name/role.
+              // Greeting at the far right (customer design,
+              // Ahmed 2026-12-30), bell in a circle at the
+              // far left with the unread badge.
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primaryLight,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.person_outline,
-                      color: AppColors.primary,
-                      size: 28,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _greeting(user?.fullName),
+                          textAlign: TextAlign.right,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontSize: 19,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xxs),
+                        Text(
+                          'سائق وناقل',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Stack(
+                    clipBehavior: Clip.none,
                     children: [
-                      Text(
-                        'مرحباً ${user?.firstName ?? ''}',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surface,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: theme.dividerColor),
+                        ),
+                        child: IconButton(
+                          icon: const Icon(
+                            Icons.notifications_outlined,
+                            size: 22,
+                          ),
+                          tooltip: 'الإشعارات',
+                          onPressed: () async {
+                            await Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const NotificationsScreen(),
+                              ),
+                            );
+                            if (mounted) _loadUnread();
+                          },
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text('سائق وناقل', style: theme.textTheme.bodyMedium),
+                      if (_unreadCount > 0)
+                        PositionedDirectional(
+                          top: -2,
+                          end: -2,
+                          child: Container(
+                            constraints: const BoxConstraints(
+                              minWidth: 20,
+                              minHeight: 20,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 2,
+                            ),
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              _unreadCount > 9 ? '9+' : '$_unreadCount',
+                              style: const TextStyle(
+                                color: AppColors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                height: 1,
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ],
@@ -132,12 +203,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(width: AppSpacing.sm),
                               Flexible(
                                 child: Text(
-                                  _available
-                                      ? 'متاح للعمل'
-                                      : 'غير متاح للعمل',
+                                  _available ? 'متاح للعمل' : 'غير متاح للعمل',
                                   overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.w800),
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             ],
@@ -373,9 +443,11 @@ class _NextTripCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.md,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.lg,
+              AppSpacing.page,
+              AppSpacing.xxl,
             ),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerLow,
@@ -421,19 +493,25 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Customer stat card: the number in brand orange centred
+    // over its label, no icon.
     return HomeCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 24, color: theme.colorScheme.onSurface),
-          const SizedBox(height: AppSpacing.sm),
-          Text(label, style: theme.textTheme.bodyLarge),
-          const SizedBox(height: AppSpacing.sm),
           Text(
             value,
+            textAlign: TextAlign.center,
             style: theme.textTheme.headlineMedium?.copyWith(
               fontWeight: FontWeight.w800,
-              color: valueColor,
+              color: valueColor ?? AppColors.primary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ],

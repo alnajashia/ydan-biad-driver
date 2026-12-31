@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_spacing.dart';
@@ -29,7 +31,7 @@ class AppLoading extends StatelessWidget {
 class AppErrorView extends StatelessWidget {
   const AppErrorView({super.key, required this.message, this.onRetry});
   final String message;
-  final VoidCallback? onRetry;
+  final FutureOr<void> Function()? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -53,11 +55,10 @@ class AppErrorView extends StatelessWidget {
             ),
             if (onRetry != null) ...[
               const SizedBox(height: AppSpacing.xxl),
-              AppButton(
+              _BusyAppButton(
                 label: 'إعادة المحاولة',
                 icon: Icons.refresh,
-                onPressed: onRetry,
-                expanded: false,
+                onPressed: onRetry!,
               ),
             ],
           ],
@@ -80,7 +81,7 @@ class AppEmptyView extends StatelessWidget {
   final String message;
   final IconData icon;
   final String? actionLabel;
-  final VoidCallback? onAction;
+  final FutureOr<void> Function()? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -100,15 +101,52 @@ class AppEmptyView extends StatelessWidget {
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: AppSpacing.xxl),
-              AppButton(
-                label: actionLabel!,
-                onPressed: onAction,
-                expanded: false,
-              ),
+              _BusyAppButton(label: actionLabel!, onPressed: onAction!),
             ],
           ],
         ),
       ),
     );
   }
+}
+
+/// Action button that disables itself with a spinner from the
+/// first press until the (possibly async) action finishes, then
+/// re-enables — success or error alike.
+class _BusyAppButton extends StatefulWidget {
+  const _BusyAppButton({
+    required this.label,
+    required this.onPressed,
+    this.icon,
+  });
+
+  final String label;
+  final IconData? icon;
+  final FutureOr<void> Function() onPressed;
+
+  @override
+  State<_BusyAppButton> createState() => _BusyAppButtonState();
+}
+
+class _BusyAppButtonState extends State<_BusyAppButton> {
+  bool _busy = false;
+
+  Future<void> _press() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onPressed();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AppButton(
+    label: widget.label,
+    icon: widget.icon,
+    onPressed: _busy ? null : _press,
+    isLoading: _busy,
+    expanded: false,
+  );
 }

@@ -52,6 +52,26 @@ class _HomeShellView extends StatefulWidget {
 class _HomeShellViewState extends State<_HomeShellView> {
   late int _index = widget.initialIndex;
 
+  /// The circular action button beside the pill (customer
+  /// design): search focuses the trips search, «سيارات» adds
+  /// a vehicle, «شحناتي» refreshes, «حسابي» has none.
+  final _tripsSearchFocus = FocusNode();
+  final _addVehicleSignal = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _tripsSearchFocus.dispose();
+    _addVehicleSignal.dispose();
+    super.dispose();
+  }
+
+  void _focusTripsSearch() {
+    setState(() => _index = 3);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _tripsSearchFocus.requestFocus();
+    });
+  }
+
   void _openTripDetails(DriverTrip trip) {
     final tripsCubit = context.read<TripsCubit>();
     final authCubit = context.read<AuthCubit>();
@@ -81,13 +101,34 @@ class _HomeShellViewState extends State<_HomeShellView> {
         children: [
           HomeScreen(onOpenTripDetails: _openTripDetails),
           const _ShipmentsTab(),
-          const VehiclesScreen(),
-          TripsScreen(onOpenTripDetails: _openTripDetails),
+          VehiclesScreen(addSignal: _addVehicleSignal),
+          TripsScreen(
+            onOpenTripDetails: _openTripDetails,
+            searchFocusNode: _tripsSearchFocus,
+          ),
           ProfileScreen(onOpenVehicles: () => setState(() => _index = 2)),
         ],
       ),
       bottomNavigationBar: DriverBottomNav(
         currentIndex: _index,
+        actionIcon: switch (_index) {
+          0 || 3 => Icons.search,
+          1 => Icons.refresh,
+          2 => Icons.add_rounded,
+          _ => null,
+        },
+        actionTooltip: switch (_index) {
+          0 || 3 => 'بحث في الرحلات',
+          1 => 'تحديث',
+          2 => 'إضافة مركبة',
+          _ => null,
+        },
+        onAction: switch (_index) {
+          0 || 3 => _focusTripsSearch,
+          1 => () => context.read<TripsCubit>().refresh(),
+          2 => () => _addVehicleSignal.value++,
+          _ => null,
+        },
         onTap: (i) {
           setState(() => _index = i);
           // «حسابي»: re-read the user so «الموقع الحالي» follows
@@ -113,7 +154,6 @@ class _ShipmentsTab extends StatelessWidget {
       appBar: const AppScreenHeader(
         title: 'التحقق من الشحنات',
         showBack: false,
-        decorativeIcon: Icons.fact_check_outlined,
       ),
       body: BlocBuilder<TripsCubit, TripsState>(
         builder: (context, state) {

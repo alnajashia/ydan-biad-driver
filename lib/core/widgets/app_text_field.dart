@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_spacing.dart';
+import 'password_visibility_toggle.dart';
 
 /// Label-above-field text input, exactly like the approved design:
 /// bold label over a white, radius-12 field with a soft border that
@@ -76,12 +77,10 @@ class _AppTextFieldState extends State<AppTextField> {
 
   Widget? _buildSuffix() {
     if (!widget.obscureText) return widget.suffixIcon;
-    final eye = IconButton(
-      tooltip: _obscured ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
-      icon: Icon(_obscured ? Icons.visibility_off : Icons.visibility),
-      onPressed: widget.enabled
-          ? () => setState(() => _obscured = !_obscured)
-          : null,
+    final eye = PasswordVisibilityToggle(
+      obscured: _obscured,
+      enabled: widget.enabled,
+      onToggle: () => setState(() => _obscured = !_obscured),
     );
     if (widget.suffixIcon == null) return eye;
     return Row(
@@ -114,11 +113,12 @@ class _AppTextFieldState extends State<AppTextField> {
           onChanged: widget.onChanged,
           onTap: widget.onTap,
           autofocus: widget.autofocus,
+          style: theme.textTheme.bodyLarge,
           decoration: InputDecoration(
             hintText: widget.hint,
             prefixIcon: widget.prefixIcon == null
                 ? null
-                : Icon(widget.prefixIcon),
+                : Icon(widget.prefixIcon, size: 22),
             suffixIcon: _buildSuffix(),
             counterText: '',
           ),
