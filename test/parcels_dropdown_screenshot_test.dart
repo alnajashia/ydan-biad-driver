@@ -104,6 +104,10 @@ void main() {
     expect(find.textContaining('مستندات'), findsOneWidget);
     expect(find.textContaining('إلكترونيات'), findsOneWidget);
     expect(find.textContaining('عدد العناصر: 3'), findsOneWidget);
+    // Content description never shows here (Ahmed, 2027-01-01):
+    // it can be long and distorts the interface.
+    expect(find.textContaining('أوراق رسمية'), findsNothing);
+    expect(find.textContaining('هاتف'), findsNothing);
     await expectLater(
       find.byType(Scaffold),
       matchesGoldenFile(
