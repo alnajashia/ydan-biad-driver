@@ -145,7 +145,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           _codeSent = true;
           _infoMessage =
               message ??
-              'تم إرسال رمز التحقق إلى رقم هاتفك. أدخله مع كلمة المرور الجديدة.';
+              'تم إرسال رمز التحقق إلى رقم هاتفك';
         });
       },
     );
