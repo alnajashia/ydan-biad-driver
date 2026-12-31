@@ -94,7 +94,7 @@ class _TripsScreenState extends State<TripsScreen> {
           AppSearchField(
             controller: _searchCtrl,
             focusNode: widget.searchFocusNode,
-            hintText: 'ابحث برقم الرحلة أو الفرع أو رقم الشحنة',
+            hintText: 'ابحث برمز الرحلة أو الفرع أو رمز الشحنة',
             showClear: state.query.isNotEmpty,
             onClear: () => context.read<TripsCubit>().setQuery(''),
             onChanged: (v) => context.read<TripsCubit>().setQuery(v),

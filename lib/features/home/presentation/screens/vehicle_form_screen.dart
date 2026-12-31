@@ -330,7 +330,8 @@ class _ReadOnlyRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(
+          SizedBox(
+            width: 150,
             child: Text(
               label,
               style: theme.textTheme.bodyLarge?.copyWith(
@@ -338,10 +339,11 @@ class _ReadOnlyRow extends StatelessWidget {
               ),
             ),
           ),
-          Flexible(
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
             child: Text(
               value,
-              textAlign: TextAlign.end,
+              textAlign: TextAlign.start,
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

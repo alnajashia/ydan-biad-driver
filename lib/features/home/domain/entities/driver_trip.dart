@@ -384,7 +384,7 @@ class DriverTrip extends Equatable {
   /// plain Arabic while the backend has not issued one.
   String get displayCode => tripNumber.trim().isNotEmpty
       ? tripNumber.trim()
-      : 'رقم الرحلة غير متوفر بعد';
+      : 'رمز الرحلة غير متوفر بعد';
 
   /// Total weight with the labelled partial sum while some
   /// shipments are still unweighed — never silent, never a

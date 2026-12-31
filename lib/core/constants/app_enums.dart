@@ -86,7 +86,7 @@ enum ShipmentStatus {
   awaitingPickup('awaiting_pickup', 'عند المرسل'),
   toSourceBranch('to_source_branch', 'في طريقها إلى فرع الإرسال'),
   atSourceBranch('at_source_branch', 'في فرع الإرسال'),
-  inTransit('in_transit', 'في الطريق إلى فرع التسليم'),
+  inTransit('in_transit', 'في طريقها إلى فرع التسليم'),
   atDestinationBranch('at_destination_branch', 'في فرع التسليم'),
   outForDelivery('out_for_delivery', 'في طريقها إلى المستلم'),
   delivered('delivered', 'تم التسليم'),
