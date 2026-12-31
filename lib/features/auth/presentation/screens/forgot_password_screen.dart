@@ -117,9 +117,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     final phone = _phone.text.trim();
     final phoneError = phone.isEmpty
         ? 'رقم الهاتف مطلوب'
-        : (AppValidators.normalizeYemeniPhone(phone) == null
-              ? 'أدخل رقم هاتف يمني صحيح (9 أرقام يبدأ بـ 7)'
-              : null);
+        : AppValidators.yemeniPhone(phone);
     if (phoneError != null) {
       setState(() {
         _fieldErrors['phone'] = phoneError;
@@ -224,13 +222,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppScreenHeader(
-        title: 'استعادة كلمة المرور',
-        decorativeIcon: Icons.lock_reset_outlined,
-      ),
+      appBar: const AppScreenHeader(title: 'استعادة كلمة المرور'),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.xl),
+          padding: const EdgeInsets.all(AppSpacing.page),
           child: Form(
             key: _formKey,
             child: Column(
@@ -240,10 +235,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                   AppTextField(
                     label: 'رقم الهاتف',
                     controller: _phone,
-                    hint: '7XX XXX XXX',
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.done,
-                    prefixIcon: Icons.phone_outlined,
                     enabled: !_submitting,
                     validator: (_) => _fieldErrors['phone'],
                     onChanged: (_) => _clearFieldError('phone'),
@@ -257,7 +250,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                     label: retryBlocked
                         ? ErrorMessages.retryAfter(retrySecondsLeft)
                         : 'إرسال رمز التحقق',
-                    height: 56,
+                    height: 52,
                     isLoading: _submitting,
                     onPressed: _submitting || retryBlocked || !_canSendCode
                         ? null
@@ -315,11 +308,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                   AppTextField(
                     label: 'كلمة المرور الجديدة',
                     controller: _newPassword,
-                    hint: '••••••••',
                     // AppTextField adds the eye toggle itself.
                     obscureText: true,
                     textInputAction: TextInputAction.next,
-                    prefixIcon: Icons.lock_outline,
                     enabled: !_submitting,
                     validator: (_) => _fieldErrors['new_password'],
                     onChanged: (_) => _clearFieldError('new_password'),
@@ -328,10 +319,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                   AppTextField(
                     label: 'تأكيد كلمة المرور الجديدة',
                     controller: _confirmPassword,
-                    hint: '••••••••',
                     obscureText: true,
                     textInputAction: TextInputAction.done,
-                    prefixIcon: Icons.lock_outline,
                     enabled: !_submitting,
                     validator: (_) => _fieldErrors['new_password_confirmation'],
                     onChanged: (_) =>
@@ -346,7 +335,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                     label: retryBlocked
                         ? ErrorMessages.retryAfter(retrySecondsLeft)
                         : 'تعيين كلمة المرور الجديدة',
-                    height: 56,
+                    height: 52,
                     isLoading: _submitting,
                     onPressed: _submitting || retryBlocked || !_canReset
                         ? null

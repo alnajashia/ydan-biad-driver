@@ -177,10 +177,15 @@ void main() {
         await pump(tester, const TripDetailsScreen(tripId: 1));
 
         expect(find.text('تفاصيل الرحلة'), findsWidgets);
-        // The ONE trip code, prominent in the details.
+        // The ONE trip code, plain row + copy icon (customer design).
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('trip-code-banner')),
+          200,
+        );
         expect(find.byKey(const ValueKey('trip-code-banner')), findsOneWidget);
-        expect(find.text('رمز الرحلة'), findsOneWidget);
-        expect(find.text(kTripOtp), findsOneWidget);
+        expect(find.byTooltip('نسخ الرمز'), findsOneWidget);
+        expect(find.textContaining('رمز الرحلة'), findsOneWidget);
+        expect(find.textContaining(kTripOtp), findsOneWidget);
         expect(find.text('YB-12501'), findsOneWidget);
 
         await tester.scrollUntilVisible(find.text('التحقق من الشحنات'), 200);
@@ -191,7 +196,7 @@ void main() {
 
         expect(find.text('التحقق من الشحنات'), findsWidgets);
         expect(find.text('فحص فرع الإرسال'), findsOneWidget);
-        expect(find.text(kTripOtp), findsOneWidget);
+        expect(find.textContaining(kTripOtp), findsOneWidget);
         expect(find.text('تم التحقق من 0 من 3'), findsOneWidget);
         final doneButton = find.widgetWithText(ElevatedButton, 'تم');
         expect(tester.widget<ElevatedButton>(doneButton).onPressed, isNull);
@@ -215,7 +220,7 @@ void main() {
         // Back on the details: checked, waiting for the source keeper.
         expect(find.text('تم فحص الشحنات'), findsOneWidget);
         expect(find.text('بانتظار أمين مخزن فرع الإرسال'), findsOneWidget);
-        expect(find.text(kTripOtp), findsOneWidget);
+        expect(find.textContaining(kTripOtp), findsOneWidget);
       },
     );
 
@@ -277,7 +282,7 @@ void main() {
       await pump(tester, const TripDetailsScreen(tripId: 2));
 
       expect(find.text('قيد الإنجاز'), findsWidgets);
-      expect(find.text(kTripOtp), findsOneWidget);
+      expect(find.textContaining(kTripOtp), findsOneWidget);
       expect(
         find.text('اعرض نفس الرمز على أمين مخزن فرع التسليم'),
         findsOneWidget,
@@ -344,7 +349,9 @@ void main() {
   });
 
   group('Notifications', () {
-    testWidgets('tap marks one read; action marks all read', (tester) async {
+    testWidgets('entering marks all read automatically, no buttons', (
+      tester,
+    ) async {
       notifications.items = [
         AppNotification(
           id: 1,
@@ -367,17 +374,17 @@ void main() {
       );
 
       expect(find.text('لديك رحلة توصيل جديدة'), findsOneWidget);
-      await tester.tap(find.text('لديك رحلة توصيل جديدة'));
-      await tester.pumpAndSettle();
-      expect(notifications.markedRead, [1]);
-
-      // Mark-all is icon-only in the one-row header (tooltip).
-      await tester.tap(find.byTooltip('تحديد الكل كمقروء'));
-      await tester.pumpAndSettle();
+      // Customer design: entering marked everything read; there
+      // is no mark-all or per-row mark-read button anywhere.
       expect(notifications.markAllReadCalls, 1);
+      expect(notifications.unreadCount, 0);
+      expect(find.byTooltip('تحديد الكل كمقروء'), findsNothing);
+      expect(find.byTooltip('تعليم كمقروء'), findsNothing);
+      expect(find.byIcon(Icons.done_all), findsNothing);
+      expect(find.byIcon(Icons.check), findsNothing);
     });
 
-    testWidgets('the trip notification surfaces its code prominently', (
+    testWidgets('the trip notification shows its code with a copy icon only', (
       tester,
     ) async {
       notifications.items = [
@@ -405,8 +412,10 @@ void main() {
 
       expect(find.text('بدأت الرحلة TRP-000105'), findsOneWidget);
       expect(find.byKey(const ValueKey('trip-otp-chip')), findsOneWidget);
-      expect(find.text('رمز الرحلة'), findsOneWidget);
-      expect(find.text(kTripOtp), findsOneWidget);
+      // Only a copy icon beside the code in the body: no code
+      // card/banner, no arrow on the notification card.
+      expect(find.byTooltip('نسخ الرمز'), findsOneWidget);
+      expect(find.textContaining(kTripOtp), findsWidgets);
       expect(find.text('رحلة TRP-000105'), findsOneWidget);
     });
 

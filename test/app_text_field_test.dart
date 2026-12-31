@@ -26,21 +26,21 @@ void main() {
 
     // Starts obscured, eye shown automatically — no suffix wiring.
     expect(fieldObscured(tester), isTrue);
-    expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
     expect(find.byTooltip('إظهار كلمة المرور'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.visibility_off));
+    await tester.tap(find.byIcon(Icons.visibility_outlined));
     await tester.pump();
 
     expect(fieldObscured(tester), isFalse);
-    expect(find.byIcon(Icons.visibility), findsOneWidget);
+    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
     expect(find.byTooltip('إخفاء كلمة المرور'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.visibility));
+    await tester.tap(find.byIcon(Icons.visibility_off_outlined));
     await tester.pump();
 
     expect(fieldObscured(tester), isTrue);
-    expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
   });
 
   testWidgets('plain field has no eye toggle', (tester) async {
@@ -48,7 +48,7 @@ void main() {
 
     expect(fieldObscured(tester), isFalse);
     expect(find.byType(IconButton), findsNothing);
-    expect(find.byIcon(Icons.visibility), findsNothing);
-    expect(find.byIcon(Icons.visibility_off), findsNothing);
+    expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
+    expect(find.byIcon(Icons.visibility_outlined), findsNothing);
   });
 }

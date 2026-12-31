@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Almarai type scale, sized for phones (compact: body 13-14,
-/// titles 13-18). Weights available in the bundled font:
-/// 300 Light, 400 Regular, 700 Bold, 800 ExtraBold.
-/// Build the scale per brightness via [AppTextStyles.light]/[.dark];
-/// in widgets prefer `Theme.of(context).textTheme`.
+/// Almarai type scale calibrated for crisp, comfortable Arabic & English
+/// mobile readability (clear visual hierarchy: 24sp display/greeting,
+/// 18-20sp section/page titles, 15-16sp body/card labels, 12.5-13sp
+/// captions & nav labels — never microscopic).
+///
+/// Bundled Almarai weights: 300 Light, 400 Regular, 700 Bold, 800 ExtraBold.
 abstract final class AppTextStyles {
   static const String fontFamily = 'Almarai';
 
@@ -14,29 +15,32 @@ abstract final class AppTextStyles {
       FontWeight weight, {
       Color? color,
       double height = 1.45,
+      double? letterSpacing,
     }) => TextStyle(
       fontFamily: fontFamily,
       fontSize: size,
       fontWeight: weight,
       color: color ?? primary,
       height: height,
+      letterSpacing: letterSpacing,
     );
 
     return TextTheme(
-      displayLarge: s(26, FontWeight.w800, height: 1.3),
-      displayMedium: s(23, FontWeight.w800, height: 1.35),
-      headlineLarge: s(19, FontWeight.w800),
-      headlineMedium: s(17, FontWeight.w700),
-      headlineSmall: s(16, FontWeight.w700),
-      titleLarge: s(15, FontWeight.w700),
-      titleMedium: s(14, FontWeight.w700),
-      titleSmall: s(12, FontWeight.w700),
-      bodyLarge: s(13, FontWeight.w400, height: 1.5),
-      bodyMedium: s(12, FontWeight.w400, height: 1.5, color: secondary),
-      bodySmall: s(10, FontWeight.w400, height: 1.45, color: secondary),
-      labelLarge: s(13, FontWeight.w700, height: 1.2),
-      labelMedium: s(11, FontWeight.w700, height: 1.2),
-      labelSmall: s(10, FontWeight.w700, height: 1.2, color: secondary),
+      displayLarge: s(32, FontWeight.w800, height: 1.25),
+      displayMedium: s(28, FontWeight.w800, height: 1.3),
+      displaySmall: s(24, FontWeight.w800, height: 1.3),
+      headlineLarge: s(24, FontWeight.w800, height: 1.35),
+      headlineMedium: s(21, FontWeight.w800, height: 1.35),
+      headlineSmall: s(19, FontWeight.w700, height: 1.35),
+      titleLarge: s(18, FontWeight.w700, height: 1.4),
+      titleMedium: s(16, FontWeight.w700, height: 1.4),
+      titleSmall: s(14, FontWeight.w700, height: 1.4),
+      bodyLarge: s(15, FontWeight.w400, height: 1.55),
+      bodyMedium: s(14, FontWeight.w400, height: 1.5, color: secondary),
+      bodySmall: s(12.5, FontWeight.w400, height: 1.45, color: secondary),
+      labelLarge: s(15.5, FontWeight.w700, height: 1.25),
+      labelMedium: s(13, FontWeight.w700, height: 1.25),
+      labelSmall: s(12, FontWeight.w700, height: 1.2, color: secondary),
     );
   }
 }

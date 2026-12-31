@@ -28,10 +28,7 @@ class ShipmentVerificationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppScreenHeader(
-        title: 'التحقق من الشحنات',
-        decorativeIcon: Icons.fact_check_outlined,
-      ),
+      appBar: const AppScreenHeader(title: 'التحقق من الشحنات'),
       body: ShipmentVerificationBody(
         tripId: tripId,
         kind: kind,

@@ -48,11 +48,18 @@ abstract final class AppValidators {
     return digits;
   }
 
+  /// Exact plain cause for a bad phone number — never a generic
+  /// "invalid" and never naming the country (the system is local
+  /// by definition).
   static String? yemeniPhone(String? value) {
     if (value == null || value.trim().isEmpty) return 'أدخل رقم الهاتف';
-    if (normalizeYemeniPhone(value) == null) {
-      return 'رقم هاتف يمني غير صحيح (9 أرقام تبدأ بـ 7)';
-    }
+    var digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.startsWith('00967')) digits = digits.substring(5);
+    if (digits.startsWith('967')) digits = digits.substring(3);
+    if (digits.startsWith('0')) digits = digits.substring(1);
+    if (digits.length < 9) return 'رقم الهاتف ناقص، يجب أن يكون 9 أرقام';
+    if (digits.length > 9) return 'رقم الهاتف أطول من 9 أرقام';
+    if (!digits.startsWith('7')) return 'رقم الهاتف يجب أن يبدأ بـ 7';
     return null;
   }
 

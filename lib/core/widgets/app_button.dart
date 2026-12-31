@@ -29,7 +29,7 @@ class AppButton extends StatefulWidget {
     this.isLoading = false,
     this.showBusySpinner = true,
     this.expanded = true,
-    this.height = 44,
+    this.height = 52,
   });
 
   const AppButton.secondary({
@@ -40,7 +40,7 @@ class AppButton extends StatefulWidget {
     this.isLoading = false,
     this.showBusySpinner = true,
     this.expanded = true,
-    this.height = 44,
+    this.height = 52,
   }) : variant = AppButtonVariant.secondary;
 
   const AppButton.turquoise({
@@ -51,7 +51,7 @@ class AppButton extends StatefulWidget {
     this.isLoading = false,
     this.showBusySpinner = true,
     this.expanded = true,
-    this.height = 44,
+    this.height = 52,
   }) : variant = AppButtonVariant.turquoise;
 
   final String label;
@@ -91,6 +91,11 @@ class _AppButtonState extends State<AppButton> {
     }
   }
 
+  bool get _iconAtEnd =>
+      widget.icon == Icons.arrow_forward ||
+      widget.icon == Icons.arrow_forward_rounded ||
+      widget.icon == Icons.chevron_right;
+
   @override
   Widget build(BuildContext context) {
     final loading = widget.isLoading || _busy;
@@ -113,11 +118,24 @@ class _AppButtonState extends State<AppButton> {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (widget.icon != null) ...[
+              // Directional icons sit on the side they point
+              // to (customer design): a forward arrow at the
+              // END of the label, everything else at the start.
+              if (widget.icon != null && !_iconAtEnd) ...[
                 Icon(widget.icon, size: 20),
                 const SizedBox(width: AppSpacing.sm),
               ],
-              Text(widget.label),
+              Flexible(
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (widget.icon != null && _iconAtEnd) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Icon(widget.icon, size: 20),
+              ],
             ],
           );
 

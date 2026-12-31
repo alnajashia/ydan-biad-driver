@@ -203,23 +203,18 @@ class _OtpCodeFieldState extends State<OtpCodeField> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final hasError = widget.errorText != null;
 
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-      borderRadius: AppRadius.borderMd,
+      borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(color: color, width: width),
     );
 
     Widget box(int index, double size) {
       final filled = _boxes[index].text.isNotEmpty;
-      final fillColor = !widget.enabled
-          ? theme.colorScheme.surfaceContainerLow
-          : filled
-          ? (isDark
-                ? AppColors.primary.withValues(alpha: 0.18)
-                : AppColors.primaryLight)
-          : theme.colorScheme.surface;
+      final fillColor = filled
+          ? AppColors.secondaryTint(theme.brightness)
+          : theme.colorScheme.surfaceContainerLow;
       return SizedBox(
         width: size,
         height: size,

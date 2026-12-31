@@ -143,13 +143,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppScreenHeader(
-        title: 'تغيير كلمة المرور',
-        decorativeIcon: Icons.lock_outline,
-      ),
+      appBar: const AppScreenHeader(title: 'تغيير كلمة المرور'),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.xl),
+          padding: const EdgeInsets.all(AppSpacing.page),
           child: Form(
             key: _formKey,
             child: Column(
@@ -158,11 +155,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 AppTextField(
                   label: 'كلمة المرور الحالية',
                   controller: _currentPassword,
-                  hint: '••••••••',
                   // AppTextField adds the eye toggle itself.
                   obscureText: true,
                   textInputAction: TextInputAction.next,
-                  prefixIcon: Icons.lock_outline,
                   enabled: !_submitting,
                   validator: (_) => _fieldErrors['current_password'],
                   onChanged: (_) => _clearFieldError('current_password'),
@@ -171,10 +166,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 AppTextField(
                   label: 'كلمة المرور الجديدة',
                   controller: _newPassword,
-                  hint: '••••••••',
                   obscureText: true,
                   textInputAction: TextInputAction.next,
-                  prefixIcon: Icons.lock_reset_outlined,
                   enabled: !_submitting,
                   validator: (_) => _fieldErrors['new_password'],
                   onChanged: (_) => _clearFieldError('new_password'),
@@ -183,10 +176,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 AppTextField(
                   label: 'تأكيد كلمة المرور الجديدة',
                   controller: _confirmPassword,
-                  hint: '••••••••',
                   obscureText: true,
                   textInputAction: TextInputAction.done,
-                  prefixIcon: Icons.lock_outline,
                   enabled: !_submitting,
                   validator: (_) => _fieldErrors['new_password_confirmation'],
                   onChanged: (_) =>

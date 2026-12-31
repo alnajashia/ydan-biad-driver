@@ -7,6 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_screen_header.dart';
+import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/stale_notice.dart';
 import '../../domain/entities/vehicle.dart';
@@ -20,7 +21,11 @@ import 'vehicle_form_screen.dart';
 /// الحمولة القصوى and تعمل/لا تعمل may change — plate, type,
 /// model and year are read-only.
 class VehiclesScreen extends StatefulWidget {
-  const VehiclesScreen({super.key});
+  const VehiclesScreen({super.key, this.addSignal});
+
+  /// Bumped by the bottom nav's circular «+» button to open
+  /// the add-vehicle form.
+  final ValueNotifier<int>? addSignal;
 
   @override
   State<VehiclesScreen> createState() => _VehiclesScreenState();
@@ -34,7 +39,18 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   VehicleStatus? _filter;
 
   @override
+  void initState() {
+    super.initState();
+    widget.addSignal?.addListener(_onAddSignal);
+  }
+
+  void _onAddSignal() {
+    if (mounted) _openAdd();
+  }
+
+  @override
   void dispose() {
+    widget.addSignal?.removeListener(_onAddSignal);
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -84,11 +100,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppScreenHeader(
-        title: 'إدارة السيارات',
-        showBack: false,
-        decorativeIcon: Icons.directions_car_outlined,
-      ),
+      appBar: const AppScreenHeader(title: 'إدارة السيارات', showBack: false),
       body: SafeArea(
         child: BlocBuilder<VehiclesCubit, VehiclesState>(
           builder: (context, state) {
@@ -131,22 +143,11 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
             onPressed: _openAdd,
           ),
           const SizedBox(height: AppSpacing.lg),
-          TextField(
+          AppSearchField(
             controller: _searchCtrl,
-            decoration: InputDecoration(
-              hintText: 'ابحث برقم المركبة أو الموديل أو النوع',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.clear),
-                      tooltip: 'مسح البحث',
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        setState(() => _query = '');
-                      },
-                    ),
-            ),
+            hintText: 'ابحث برقم المركبة أو الموديل أو النوع',
+            showClear: _query.isNotEmpty,
+            onClear: () => setState(() => _query = ''),
             onChanged: (value) => setState(() => _query = value),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -207,7 +208,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
         label: Text(label),
         selected: isSelected,
         onSelected: (_) => setState(() => _filter = status),
-        selectedColor: AppColors.primaryLight,
+        selectedColor: AppColors.primaryTint(Theme.of(context).brightness),
         labelStyle: TextStyle(
           color: isSelected ? AppColors.primary : null,
           fontWeight: isSelected ? FontWeight.w700 : null,
@@ -246,7 +247,7 @@ class _VehicleCard extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
+                  color: AppColors.primaryTint(theme.brightness),
                   borderRadius: AppRadius.borderMd,
                 ),
                 child: Icon(
@@ -277,8 +278,8 @@ class _VehicleCard extends StatelessWidget {
               StatusChip(
                 label: isWorking ? 'تعمل' : 'لا تعمل',
                 background: isWorking
-                    ? AppColors.successLight
-                    : AppColors.errorLight,
+                    ? AppColors.successTint(theme.brightness)
+                    : AppColors.errorTint(theme.brightness),
                 foreground: isWorking ? AppColors.success : AppColors.error,
               ),
             ],

@@ -6,7 +6,9 @@ import '../../domain/repositories/notifications_repository.dart';
 
 part 'notifications_state.dart';
 
-/// The driver's notifications: list, mark-one-read, mark-all-read.
+/// The driver's notifications. Entering the screen marks
+/// everything read automatically (customer design, Ahmed
+/// 2026-12-30): no manual mark-read button anywhere.
 class NotificationsCubit extends Cubit<NotificationsState> {
   NotificationsCubit(this._repository) : super(const NotificationsLoading());
 
@@ -30,6 +32,17 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         NotificationsLoaded(items: page.items, unreadCount: page.unreadCount),
       ),
     );
+    await _markAllReadAutomatically();
+  }
+
+  /// After a successful load/refresh, everything read is
+  /// marked read on the server. If that call fails the rows
+  /// stay honestly unread and the next entry retries.
+  Future<void> _markAllReadAutomatically() async {
+    final current = state;
+    if (current is NotificationsLoaded && current.unreadCount > 0) {
+      await markAllRead();
+    }
   }
 
   Future<void> refresh() async {
@@ -47,6 +60,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         NotificationsLoaded(items: page.items, unreadCount: page.unreadCount),
       ),
     );
+    await _markAllReadAutomatically();
   }
 
   Future<void> markRead(int id) async {

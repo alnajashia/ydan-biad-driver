@@ -80,10 +80,7 @@ class _TripDetailsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppScreenHeader(
-        title: 'تفاصيل الرحلة',
-        decorativeIcon: Icons.local_shipping_outlined,
-      ),
+      appBar: const AppScreenHeader(title: 'تفاصيل الرحلة'),
       body: BlocBuilder<TripDetailsCubit, TripDetailsState>(
         builder: (context, state) {
           return switch (state) {
@@ -129,14 +126,14 @@ class _TripDetailsView extends StatelessWidget {
                 const Divider(height: 1),
                 const SizedBox(height: AppSpacing.lg),
                 _DetailRow(
-                  label: 'المصدر',
+                  label: 'فرع الإرسال',
                   value: state.branches.nameOf(
                     trip.sourceBranchId,
                     fallback: trip.sourceBranchName,
                   ),
                 ),
                 _DetailRow(
-                  label: 'الوجهة',
+                  label: 'فرع التسليم',
                   value: state.branches.nameOf(
                     trip.destinationBranchId,
                     fallback: trip.destinationBranchName,
