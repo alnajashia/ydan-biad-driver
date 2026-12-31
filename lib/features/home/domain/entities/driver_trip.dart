@@ -14,6 +14,8 @@ class TripParcel extends Equatable {
     required this.weight,
     this.description,
     this.itemCount,
+    this.typeCode,
+    this.typeName,
   });
 
   final int id;
@@ -21,7 +23,32 @@ class TripParcel extends Equatable {
   final String? description;
   final int? itemCount;
 
+  /// Backend `type_code` / `type_name` (Ahmed, 2027-01-01: the
+  /// driver sees each parcel's type in the shipment dropdown).
+  final String? typeCode;
+  final String? typeName;
+
   String get weightText => Formatters.weightText(weight);
+
+  /// Arabic parcel-type label — the server name when carried,
+  /// else the same code labels the courier app uses.
+  String get typeLabel {
+    final name = typeName?.trim();
+    if (name != null && name.isNotEmpty) return name;
+    return switch (typeCode) {
+      'documents' => 'مستندات',
+      'electronics' => 'إلكترونيات',
+      'clothes' => 'ملابس',
+      'food' => 'أغذية',
+      'medicine' => 'أدوية',
+      'books' => 'كتب',
+      'cosmetics' => 'عناية وتجميل',
+      'toys' => 'ألعاب',
+      'furniture' => 'أثاث',
+      'parcel' => 'طرد عام',
+      _ => 'أخرى',
+    };
+  }
 
   factory TripParcel.fromJson(Map<String, dynamic> json) => TripParcel(
     id: Formatters.integer(json['id']) ?? 0,
@@ -29,10 +56,22 @@ class TripParcel extends Equatable {
     weight: Formatters.positiveWeight(json['weight']),
     description: json['description']?.toString(),
     itemCount: Formatters.integer(json['item_count']),
+    typeCode: (json['type_code'] ?? json['type'] ?? json['parcel_type'])
+        ?.toString(),
+    typeName:
+        (json['type_name'] ?? json['type_name_ar'] ?? json['parcel_type_name'])
+            ?.toString(),
   );
 
   @override
-  List<Object?> get props => [id, weight, description, itemCount];
+  List<Object?> get props => [
+    id,
+    weight,
+    description,
+    itemCount,
+    typeCode,
+    typeName,
+  ];
 }
 
 /// One shipment assigned to a trip, as embedded by the backend's
@@ -698,47 +737,7 @@ class DriverTrip extends Equatable {
   ];
 }
 
-/// What starting a trip returns: the started trip plus its ONE
-/// code. Intercity: POST /trips/{id}/depart → `otp_code`, shown
-/// to the warehouse keeper at the source pickup AND again to the
-/// destination keeper at receipt. Transfer: POST
-/// /driver/transfer-trips/{id}/start → the trip carries
-/// `transfer_code`, given to the destination branch's warehouse
-/// keeper, who confirms receipt.
 int? _positiveCount(Object? value) {
   final count = Formatters.integer(value);
   return count == null || count <= 0 ? null : count;
-}
-
-class DepartResult extends Equatable {
-  const DepartResult({required this.trip, required this.otpCode});
-
-  final DriverTrip trip;
-
-  /// The trip code, e.g. `482916`.
-  final String otpCode;
-
-  factory DepartResult.fromJson(Map<String, dynamic> json) {
-    final tripJson = json['trip'] ?? json['transfer_trip'];
-    if (tripJson is! Map) {
-      throw ServerException(
-        const ErrorModel(statusCode: 0, message: 'حدث خطأ، حاول مجدداً.'),
-      );
-    }
-    final trip = DriverTrip.fromJson(Map<String, dynamic>.from(tripJson));
-    final otp =
-        json['otp_code']?.toString() ??
-        json['trip_code']?.toString() ??
-        trip.code ??
-        '';
-    if (otp.isEmpty) {
-      throw ServerException(
-        const ErrorModel(statusCode: 0, message: 'حدث خطأ، حاول مجدداً.'),
-      );
-    }
-    return DepartResult(trip: trip, otpCode: otp);
-  }
-
-  @override
-  List<Object?> get props => [trip, otpCode];
 }

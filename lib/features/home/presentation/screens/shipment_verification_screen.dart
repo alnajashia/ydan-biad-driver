@@ -11,6 +11,7 @@ import '../../../../core/widgets/stale_notice.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../cubit/trip_details_cubit.dart';
 import '../widgets/home_chrome.dart';
+import '../widgets/shipment_parcels_dropdown.dart';
 
 /// «التحقق من الشحنات» as a pushed screen (from the trip
 /// details): back arrow + title, no bottom navigation.
@@ -426,11 +427,7 @@ class _ShipmentCard extends StatelessWidget {
                       '${shipment.status != null ? ' • ${shipment.status!.label}' : ''}',
                       style: theme.textTheme.bodyMedium,
                     ),
-                    if (shipment.parcelWeightsText != null)
-                      Text(
-                        shipment.parcelWeightsText!,
-                        style: theme.textTheme.bodyMedium,
-                      ),
+                    ShipmentParcelsDropdown(shipment: shipment),
                   ],
                 ),
               ),
