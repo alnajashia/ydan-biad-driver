@@ -62,10 +62,6 @@ class ShipmentParcelsDropdown extends StatelessWidget {
                             if (parcels[i].itemCount != null)
                               'عدد العناصر: ${parcels[i].itemCount}',
                             'الوزن: ${parcels[i].weightText}',
-                            if ((parcels[i].description ?? '')
-                                .trim()
-                                .isNotEmpty)
-                              parcels[i].description!.trim(),
                           ].join(' • '),
                           style: theme.textTheme.bodyMedium,
                         ),
