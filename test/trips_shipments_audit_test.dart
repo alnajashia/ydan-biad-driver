@@ -14,7 +14,7 @@ Map<String, dynamic> base(Map<String, dynamic> extra) => {
 void main() {
   test('missing trip number never shows the database id', () {
     final trip = DriverTrip.fromJson(base({}));
-    expect(trip.displayCode, 'رقم الرحلة غير متوفر بعد');
+    expect(trip.displayCode, 'رمز الرحلة غير متوفر بعد');
     expect(trip.displayCode, isNot(contains('99')));
   });
 

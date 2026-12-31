@@ -167,7 +167,7 @@ class StatusChip extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(color: bg, borderRadius: AppRadius.borderPill),
-      // A long label («في الطريق إلى فرع التسليم») ellipsizes when
+      // A long label («في طريقها إلى فرع التسليم») ellipsizes when
       // the parent bounds the chip, instead of overflowing the row.
       child: LayoutBuilder(
         builder: (context, constraints) {

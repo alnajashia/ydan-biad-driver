@@ -167,7 +167,7 @@ class _TripDetailsView extends StatelessWidget {
                     value: trip.vehicleCapacityText,
                   ),
                 ],
-                _DetailRow(label: 'رقم الرحلة', value: '#${trip.displayCode}'),
+                _DetailRow(label: 'رمز الرحلة', value: '#${trip.displayCode}'),
                 if (trip.departedAt != null)
                   _DetailRow(
                     label: 'وقت المغادرة',
@@ -329,18 +329,25 @@ class _DetailRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              fontWeight: FontWeight.w700,
+          // One alignment for every row (Ahmed, 2026-12-31):
+          // fixed label column, every value starts at the same
+          // start edge (right in Arabic) — never some right,
+          // some left.
+          SizedBox(
+            width: 150,
+            child: Text(
+              label,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-          const Spacer(),
-          Flexible(
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
             child: Text(
               value,
               style: theme.textTheme.bodyLarge,
-              textAlign: TextAlign.end,
+              textAlign: TextAlign.start,
             ),
           ),
         ],

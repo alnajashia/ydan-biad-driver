@@ -22,7 +22,7 @@ Map<String, dynamic> referencePayload(String version, String taskLabel) => {
       {'code': 'on_hold', 'label_ar': 'معلقة', 'label_en': 'On Hold'},
       {
         'code': 'in_transit',
-        'label_ar': 'في الطريق إلى فرع التسليم',
+        'label_ar': 'في طريقها إلى فرع التسليم',
         'label_en': 'In Transit',
       },
     ],
@@ -244,7 +244,7 @@ void main() {
     test('no cache: bundled labels, never raw codes', () {
       expect(TripStatus.scheduled.label, 'لم تُنجز');
       expect(TripStatus.onHold.label, 'معلقة');
-      expect(ShipmentStatus.inTransit.label, 'في الطريق إلى فرع التسليم');
+      expect(ShipmentStatus.inTransit.label, 'في طريقها إلى فرع التسليم');
     });
   });
 
