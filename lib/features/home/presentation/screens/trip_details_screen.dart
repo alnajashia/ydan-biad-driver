@@ -167,7 +167,10 @@ class _TripDetailsView extends StatelessWidget {
                     value: trip.vehicleCapacityText,
                   ),
                 ],
-                _DetailRow(label: 'رمز الرحلة', value: '#${trip.displayCode}'),
+                // The trip identifier row: labelled «الرحلة» so it
+                // never collides with the «رمز الرحلة» OTP banner
+                // below (two different codes, one label each).
+                _DetailRow(label: 'الرحلة', value: trip.displayCode),
                 if (trip.departedAt != null)
                   _DetailRow(
                     label: 'وقت المغادرة',
