@@ -5,11 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ydan_biad_driver/core/theme/app_theme.dart';
 import 'package:ydan_biad_driver/core/widgets/app_screen_header.dart';
 
-/// Ahmed's header rule (2026-12-29): every screen header is ONE
-/// row — back button at the start edge (right in Arabic RTL),
-/// title centred, small decorative icon at the far end edge
-/// (left in RTL) only when it fits. Never a back row above a
-/// title row.
+/// Ahmed's header rule (2026-12-29; far-end icon removed
+/// 2026-12-31): every screen header is ONE row — back button
+/// at the start edge (right in Arabic RTL) and the title
+/// centred, with NO icon at the far end (left) edge. Never a
+/// back row above a title row.
 void main() {
   Future<void> pumpHeader(
     WidgetTester tester,
@@ -35,31 +35,22 @@ void main() {
   final back = find.byKey(const ValueKey('app-screen-header-back'));
   final icon = find.byKey(const ValueKey('app-screen-header-icon'));
 
-  testWidgets('pushed screen: back right, title centred, icon left, '
-      'all in one row', (tester) async {
-    await pumpHeader(
-      tester,
-      const AppScreenHeader(
-        title: 'تفاصيل الرحلة',
-        decorativeIcon: Icons.local_shipping_outlined,
-      ),
-    );
+  testWidgets('pushed screen: back right, title centred, no '
+      'far-left icon, all in one row', (tester) async {
+    await pumpHeader(tester, const AppScreenHeader(title: 'تفاصيل الرحلة'));
 
     final titleCentre = tester.getCenter(title);
     final backCentre = tester.getCenter(back);
-    final iconCentre = tester.getCenter(icon);
 
     // Title geometrically centred on the 360-wide screen.
     expect(titleCentre.dx, closeTo(180, 1));
-    // Back at the start edge (right in RTL), icon at the far
-    // end edge (left in RTL).
+    // Back at the start edge (right in RTL); nothing at the
+    // far end edge (left in RTL).
     expect(backCentre.dx, greaterThan(titleCentre.dx));
     expect(backCentre.dx, greaterThan(300));
-    expect(iconCentre.dx, lessThan(titleCentre.dx));
-    expect(iconCentre.dx, lessThan(60));
+    expect(icon, findsNothing);
     // One row: same vertical centre, header height is one bar.
     expect(backCentre.dy, closeTo(titleCentre.dy, 1));
-    expect(iconCentre.dy, closeTo(titleCentre.dy, 1));
     expect(tester.getSize(find.byType(AppScreenHeader)).height, 64);
     expect(tester.takeException(), isNull);
   });
@@ -69,25 +60,20 @@ void main() {
   ) async {
     await pumpHeader(
       tester,
-      const AppScreenHeader(
-        title: 'حسابي',
-        showBack: false,
-        decorativeIcon: Icons.person_outline,
-      ),
+      const AppScreenHeader(title: 'حسابي', showBack: false),
     );
 
     expect(back, findsNothing);
     expect(tester.getCenter(title).dx, closeTo(180, 1));
-    expect(icon, findsOneWidget);
+    expect(icon, findsNothing);
   });
 
-  testWidgets('functional actions replace the decorative icon and '
+  testWidgets('functional actions sit at the end edge and '
       'the title stays centred', (tester) async {
     await pumpHeader(
       tester,
       AppScreenHeader(
         title: 'الإشعارات',
-        decorativeIcon: Icons.notifications_none,
         actions: [
           IconButton(
             tooltip: 'تحديث',
@@ -112,14 +98,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('narrow width removes the decorative icon instead of '
-      'crowding the title', (tester) async {
+  testWidgets('narrow width: back + centred title, no icon', (tester) async {
     await pumpHeader(
       tester,
-      const AppScreenHeader(
-        title: 'التحقق من الشحنات',
-        decorativeIcon: Icons.fact_check_outlined,
-      ),
+      const AppScreenHeader(title: 'التحقق من الشحنات'),
       width: 320,
     );
 
@@ -178,6 +160,9 @@ void main() {
     const noHeaderBar = {
       'lib/features/auth/presentation/screens/login_screen.dart',
       'lib/features/home/presentation/screens/trip_success_screen.dart',
+      // Home tab: greeting row (name right, bell left) like
+      // the customer app, no header bar.
+      'lib/features/home/presentation/screens/home_screen.dart',
       'lib/app.dart',
     };
     for (final entity in Directory('lib').listSync(recursive: true)) {
@@ -201,9 +186,16 @@ void main() {
         offenders.add('${entity.path}: Scaffold without a header');
       }
     }
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      if (entity.readAsStringSync().contains('decorativeIcon')) {
+        offenders.add('${entity.path}: decorativeIcon');
+      }
+    }
     expect(offenders, isEmpty);
-    // 5 shell tabs + notifications + trip details + shipment
-    // verification + vehicle form + change/forgot password.
-    expect(headers, 11);
+    // 4 shell tabs (home has the greeting row instead) +
+    // notifications + trip details + shipment verification +
+    // vehicle form + change/forgot password.
+    expect(headers, 10);
   });
 }

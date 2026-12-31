@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/copyable_code_row.dart';
 
 /// The bordered white card used across all the driver designs.
 class HomeCard extends StatelessWidget {
@@ -28,16 +29,16 @@ class HomeCard extends StatelessWidget {
       padding: padding ?? AppSpacing.cardPadding,
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: AppRadius.borderLg,
+        borderRadius: AppRadius.borderXl,
         border: Border.all(
-          color: borderColor ?? theme.colorScheme.outline,
+          color: borderColor ?? theme.dividerColor,
           width: borderWidth,
         ),
       ),
       child: child,
     );
     if (onTap == null) return card;
-    return InkWell(onTap: onTap, borderRadius: AppRadius.borderLg, child: card);
+    return InkWell(onTap: onTap, borderRadius: AppRadius.borderXl, child: card);
   }
 }
 
@@ -143,26 +144,29 @@ class StatusChip extends StatelessWidget {
     super.key,
     required this.label,
     this.icon,
-    this.background = AppColors.secondaryLight,
-    this.foreground = AppColors.secondaryDark,
+    this.background,
+    this.foreground,
   });
 
   final String label;
   final IconData? icon;
-  final Color background;
-  final Color foreground;
+
+  /// Null = the customer app's secondary tint pair for the
+  /// current brightness (readable in dark mode too).
+  final Color? background;
+  final Color? foreground;
 
   @override
   Widget build(BuildContext context) {
+    final bg =
+        background ?? AppColors.secondaryTint(Theme.of(context).brightness);
+    final fg = foreground ?? AppColors.secondary;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.xs,
       ),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: AppRadius.borderPill,
-      ),
+      decoration: BoxDecoration(color: bg, borderRadius: AppRadius.borderPill),
       // A long label («في الطريق إلى فرع التسليم») ellipsizes when
       // the parent bounds the chip, instead of overflowing the row.
       child: LayoutBuilder(
@@ -171,15 +175,13 @@ class StatusChip extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: foreground),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: fg),
           );
           return Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 13, color: foreground),
+                Icon(icon, size: 13, color: fg),
                 const SizedBox(width: AppSpacing.xs),
               ],
               if (constraints.maxWidth.isFinite)
@@ -229,9 +231,10 @@ class IndexTab extends StatelessWidget {
 
 /// «رمز الرحلة» — the ONE code the driver shows the source
 /// warehouse keeper and then the destination keeper (Ahmed,
-/// 2026-12-29), shown prominently wherever the trip appears:
-/// notification, tasks, trip details, shipment check. No shadow;
-/// the orange tint + big spaced digits carry it.
+/// 2026-12-29), wherever the trip appears: notification,
+/// tasks, trip details, shipment check. Customer design
+/// (2026-12-30/31): a plain row, no card/banner container —
+/// only a copy icon beside the code.
 class TripCodeBanner extends StatelessWidget {
   const TripCodeBanner({super.key, required this.code, this.compact = false});
 
@@ -242,61 +245,9 @@ class TripCodeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
+    return KeyedSubtree(
       key: const ValueKey('trip-code-banner'),
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: compact ? AppSpacing.sm : AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.primaryLight,
-        borderRadius: AppRadius.borderMd,
-        border: Border.all(color: AppColors.primary),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.key_outlined,
-            size: compact ? 18 : 22,
-            color: AppColors.primary,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: Text(
-              'رمز الرحلة',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: AppColors.primary,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: Text(
-                  code,
-                  style:
-                      (compact
-                              ? theme.textTheme.titleLarge
-                              : theme.textTheme.headlineMedium)
-                          ?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primary,
-                            letterSpacing: compact ? 4 : 6,
-                          ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      child: CopyableCodeRow(label: 'رمز الرحلة', code: code),
     );
   }
 }

@@ -38,7 +38,7 @@ void main() {
   ) async {
     await pumpApp(tester);
 
-    expect(find.text('مرحباً محمد'), findsOneWidget);
+    expect(find.text('مرحباً محمد السائق'), findsOneWidget);
     expect(find.text('سائق وناقل'), findsOneWidget);
     expect(find.text('متاح للعمل'), findsOneWidget);
     expect(find.text('ملخص الاسبوع'), findsOneWidget);
@@ -100,13 +100,13 @@ void main() {
       'to login', (tester) async {
     await pumpApp(tester);
 
-    await tester.tap(find.text('حسابي'));
+    await tester.tap(find.byKey(const ValueKey('bottom-nav-icon-4')));
     await tester.pumpAndSettle();
 
     expect(find.text('محمد أحمد السائق'), findsOneWidget);
     expect(find.text('سائق وناقل معتمد'), findsOneWidget);
     expect(find.text('حساب نشط'), findsOneWidget);
-    expect(find.text('777 123 456'), findsOneWidget);
+    expect(find.text('777 123 456'), findsWidgets); // identity card + data row
     expect(find.text('0 مركبات'), findsOneWidget);
     expect(find.text('رحلتان'), findsOneWidget);
 

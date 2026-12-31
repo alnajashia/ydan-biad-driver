@@ -204,7 +204,7 @@ void main() {
       expect(repo.calls, ['forgot:777555444']);
       expect(find.text('رمز التحقق'), findsOneWidget);
       // Both password fields carry the eye toggle.
-      expect(find.byIcon(Icons.visibility_off), findsNWidgets(2));
+      expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
 
       // The SMS code goes into the digit boxes (paste spreads it);
       // the two password fields are the remaining form fields.
@@ -240,7 +240,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.calls, isEmpty);
       expect(
-        find.text('أدخل رقم هاتف يمني صحيح (9 أرقام يبدأ بـ 7)'),
+        find.text('رقم الهاتف ناقص، يجب أن يكون 9 أرقام'),
         findsOneWidget,
       );
     });
@@ -258,7 +258,7 @@ void main() {
       await _open(tester, ChangePasswordScreen(repository: repo));
 
       expect(find.text('تغيير كلمة المرور'), findsOneWidget);
-      expect(find.byIcon(Icons.visibility_off), findsNWidgets(3));
+      expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(3));
       await tester.enterText(find.byType(TextFormField).at(0), 'wrong-pass-1');
       await tester.enterText(find.byType(TextFormField).at(1), 'new-secret-1');
       await tester.enterText(find.byType(TextFormField).at(2), 'new-secret-1');

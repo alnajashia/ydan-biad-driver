@@ -163,7 +163,6 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     return Scaffold(
       appBar: AppScreenHeader(
         title: vehicle == null ? 'إضافة مركبة' : 'تعديل المركبة',
-        decorativeIcon: Icons.directions_car_outlined,
       ),
       body: SafeArea(
         child: Form(
@@ -179,7 +178,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: AppColors.errorLight,
+                    color: AppColors.errorTint(Theme.of(context).brightness),
                     borderRadius: AppRadius.borderMd,
                     border: Border.all(color: AppColors.error),
                   ),

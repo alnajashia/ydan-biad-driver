@@ -64,7 +64,7 @@ void main() {
     final style = AppTheme.light.elevatedButtonTheme.style!;
     expect(
       style.backgroundColor!.resolve({WidgetState.disabled}),
-      AppColors.border,
+      const Color(0xFFD8DADE), // customer disabled grey
     );
     expect(style.backgroundColor!.resolve({}), AppColors.primary);
   });

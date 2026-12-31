@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_lottie.dart';
+import '../../../../core/widgets/copyable_code_row.dart';
 import '../../domain/entities/driver_trip.dart';
 import '../widgets/home_chrome.dart';
 
@@ -44,52 +45,26 @@ class TripSuccessScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.xl),
               const AppLottie(
                 asset: AppLottieAssets.successConfirmation,
-                size: 170,
+                size: 190,
                 repeat: false,
               ),
               const SizedBox(height: AppSpacing.xl),
               Text(
                 kind.title,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: theme.textTheme.headlineMedium,
               ),
               if (kind == TripSuccessKind.departed && otpCode != null) ...[
                 const SizedBox(height: AppSpacing.xxl),
-                HomeCard(
-                  child: Column(
-                    children: [
-                      Text(
-                        'رمز الرحلة',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Text(
-                          otpCode!,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.displaySmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primary,
-                            letterSpacing: 8,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        trip.isTransfer
-                            ? 'اعرض هذا الرمز على أمين مخزن فرع التسليم'
-                            : 'اعرض هذا الرمز على أمين مخزن فرع الإرسال',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+                CopyableCodeRow(label: 'رمز الرحلة', code: otpCode!),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  trip.isTransfer
+                      ? 'اعرض هذا الرمز على أمين مخزن فرع التسليم'
+                      : 'اعرض هذا الرمز على أمين مخزن فرع الإرسال',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],

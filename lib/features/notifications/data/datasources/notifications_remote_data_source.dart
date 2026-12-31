@@ -21,9 +21,7 @@ class NotificationsRemoteDataSource {
         ? rawItems
               .whereType<Map>()
               .map(
-                (e) => AppNotification.fromJson(
-                  Map<String, dynamic>.from(e),
-                ),
+                (e) => AppNotification.fromJson(Map<String, dynamic>.from(e)),
               )
               .toList()
         : const <AppNotification>[];

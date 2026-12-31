@@ -21,6 +21,17 @@ void main() {
       expect(AppValidators.normalizeYemeniPhone('677123456'), isNull);
       expect(AppValidators.yemeniPhone('123'), isNotNull);
     });
+    test('phone error names the exact cause, never the country', () {
+      expect(AppValidators.yemeniPhone('77783838'),
+          'رقم الهاتف ناقص، يجب أن يكون 9 أرقام');
+      expect(AppValidators.yemeniPhone('7771234567'),
+          'رقم الهاتف أطول من 9 أرقام');
+      expect(AppValidators.yemeniPhone('677123456'),
+          'رقم الهاتف يجب أن يبدأ بـ 7');
+      for (final bad in ['77783838', '7771234567', '677123456']) {
+        expect(AppValidators.yemeniPhone(bad), isNot(contains('يمني')));
+      }
+    });
   });
 
   group('ErrorModel (Laravel payload)', () {

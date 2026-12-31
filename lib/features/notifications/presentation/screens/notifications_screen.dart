@@ -7,14 +7,21 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_screen_header.dart';
+import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/app_states.dart';
-import '../../../home/presentation/widgets/home_chrome.dart';
+import '../../../../core/widgets/copyable_code_row.dart';
 import '../../domain/entities/app_notification.dart';
 import '../cubit/notifications_cubit.dart';
 
-/// «الإشعارات» — the driver's notifications from GET /notifications,
-/// with the design's search box, mark-one-read on tap and a
-/// mark-all-read action. Pushed screen (from the home bell).
+/// «الإشعارات» in the customer app's design (Ahmed,
+/// 2026-12-31): entering marks everything read automatically
+/// (no mark-all button, no per-row check, no unread filter),
+/// one controls row — search with the period filter inside
+/// it, refresh circle at the left — and cards with a circular
+/// brand icon. A trip code carries only a copy icon beside
+/// it, never a card/banner or an arrow.
+enum _NotifFilter { all, lastDay, lastWeek, lastMonth }
+
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key, this.cubit});
 
@@ -40,83 +47,158 @@ class _NotificationsView extends StatefulWidget {
 
 class _NotificationsViewState extends State<_NotificationsView> {
   String _query = '';
+  _NotifFilter _filter = _NotifFilter.all;
+
+  Future<void> _pickFilter() async {
+    const options = <(_NotifFilter, String)>[
+      (_NotifFilter.all, 'الكل'),
+      (_NotifFilter.lastDay, 'آخر يوم'),
+      (_NotifFilter.lastWeek, 'آخر أسبوع'),
+      (_NotifFilter.lastMonth, 'آخر شهر'),
+    ];
+    final picked = await showModalBottomSheet<_NotifFilter>(
+      context: context,
+      elevation: 0,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.xxl),
+        ),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.sm,
+              AppSpacing.page,
+              AppSpacing.xxl,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'تصفية الإشعارات',
+                  style: Theme.of(sheetContext).textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                for (final (value, label) in options)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(label),
+                    trailing: _filter == value
+                        ? const Icon(Icons.check, color: AppColors.primary)
+                        : null,
+                    onTap: () => Navigator.of(sheetContext).pop(value),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _filter = picked);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      // Both actions stay in the one header row, icon-only:
-      // the old wide «تحديد الكل كمقروء» text button crowded
-      // the centred title, so it shrinks to its icon + tooltip.
-      appBar: AppScreenHeader(
-        title: 'الإشعارات',
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'تحديث',
-            onPressed: () => context.read<NotificationsCubit>().refresh(),
-          ),
-          BlocBuilder<NotificationsCubit, NotificationsState>(
-            builder: (context, state) {
-              final hasUnread =
-                  state is NotificationsLoaded && state.unreadCount > 0;
-              return IconButton(
-                tooltip: 'تحديد الكل كمقروء',
-                onPressed: hasUnread
-                    ? () => context.read<NotificationsCubit>().markAllRead()
-                    : null,
-                icon: const Icon(Icons.done_all),
-              );
-            },
-          ),
-        ],
-      ),
+      appBar: const AppScreenHeader(title: 'الإشعارات'),
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.md,
-                AppSpacing.lg,
-                AppSpacing.sm,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.lg,
+            AppSpacing.page,
+            AppSpacing.xxl,
+          ),
+          child: Column(
+            children: [
+              // One controls row: search on the right with the
+              // filter inside it, refresh circle on the left.
+              // No mark-read button: entering marks all read.
+              Row(
+                children: [
+                  Expanded(
+                    child: AppSearchField(
+                      hintText: 'ابحث في الإشعارات...',
+                      onChanged: (value) =>
+                          setState(() => _query = value.trim()),
+                      onFilter: _pickFilter,
+                      filterActive: _filter != _NotifFilter.all,
+                      filterTooltip: 'تصفية الإشعارات',
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: theme.dividerColor),
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.refresh, size: 21),
+                      tooltip: 'تحديث',
+                      padding: EdgeInsets.zero,
+                      onPressed: () =>
+                          context.read<NotificationsCubit>().refresh(),
+                    ),
+                  ),
+                ],
               ),
-              child: TextField(
-                onChanged: (value) => setState(() => _query = value.trim()),
-                decoration: const InputDecoration(
-                  hintText: 'بحث في الإشعارات',
-                  prefixIcon: Icon(Icons.search),
+              const SizedBox(height: AppSpacing.xl),
+              Expanded(
+                child: BlocBuilder<NotificationsCubit, NotificationsState>(
+                  builder: (context, state) {
+                    return switch (state) {
+                      NotificationsLoading() => const AppLoading(),
+                      NotificationsError(:final message) => AppErrorView(
+                        message: message,
+                        onRetry: () =>
+                            context.read<NotificationsCubit>().load(),
+                      ),
+                      NotificationsLoaded(:final items) => _buildList(
+                        context,
+                        items,
+                      ),
+                    };
+                  },
                 ),
               ),
-            ),
-            Expanded(
-              child: BlocBuilder<NotificationsCubit, NotificationsState>(
-                builder: (context, state) {
-                  return switch (state) {
-                    NotificationsLoading() => const AppLoading(),
-                    NotificationsError(:final message) => AppErrorView(
-                      message: message,
-                      onRetry: () => context.read<NotificationsCubit>().load(),
-                    ),
-                    NotificationsLoaded(:final items) => _buildList(
-                      context,
-                      items,
-                    ),
-                  };
-                },
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildList(BuildContext context, List<AppNotification> items) {
-    final visible = _query.isEmpty
-        ? items
-        : items
-              .where((n) => n.title.contains(_query) || n.body.contains(_query))
-              .toList();
+    final now = DateTime.now();
+    bool inPeriod(AppNotification n) => switch (_filter) {
+      _NotifFilter.all => true,
+      _NotifFilter.lastDay =>
+        n.createdAt != null &&
+            n.createdAt!.isAfter(now.subtract(const Duration(days: 1))),
+      _NotifFilter.lastWeek =>
+        n.createdAt != null &&
+            n.createdAt!.isAfter(now.subtract(const Duration(days: 7))),
+      _NotifFilter.lastMonth =>
+        n.createdAt != null &&
+            n.createdAt!.isAfter(now.subtract(const Duration(days: 30))),
+    };
+    final visible = items
+        .where(
+          (n) =>
+              inPeriod(n) &&
+              (_query.isEmpty ||
+                  n.title.contains(_query) ||
+                  n.body.contains(_query)),
+        )
+        .toList();
     return RefreshIndicator(
       onRefresh: () => context.read<NotificationsCubit>().refresh(),
       child: visible.isEmpty
@@ -132,7 +214,6 @@ class _NotificationsViewState extends State<_NotificationsView> {
               ],
             )
           : ListView.separated(
-              padding: const EdgeInsets.all(AppSpacing.lg),
               itemCount: visible.length,
               separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
               itemBuilder: (context, index) =>
@@ -151,104 +232,109 @@ class _NotificationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final n = notification;
-    return HomeCard(
-      onTap: n.isRead
-          ? null
-          : () => context.read<NotificationsCubit>().markRead(n.id),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: n.isRead
-                  ? theme.colorScheme.surfaceContainerLow
-                  : AppColors.primaryLight,
-              borderRadius: AppRadius.borderMd,
-            ),
-            child: Icon(
-              Icons.notifications_outlined,
-              color: n.isRead
-                  ? theme.colorScheme.onSurfaceVariant
-                  : AppColors.primary,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    return Card(
+      child: Padding(
+        padding: AppSpacing.cardPadding,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.topCenter,
+                child: Container(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryTint(theme.brightness),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.move_to_inbox_outlined,
+                    color: AppColors.primary,
+                    size: 22,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        ErrorMessages.plainWording(n.title),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: n.isRead
-                              ? FontWeight.w700
-                              : FontWeight.w800,
-                        ),
-                      ),
+                    Text(
+                      ErrorMessages.plainWording(n.title),
+                      style: theme.textTheme.titleMedium,
                     ),
-                    if (!n.isRead)
-                      Container(
-                        width: 9,
-                        height: 9,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
+                    const SizedBox(height: AppSpacing.xs),
+                    _BodyWithCopyIcon(notification: n),
+                    if (n.displayTripNumber != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'رحلة ${n.displayTripNumber}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
+                    ],
+                    // A structured trip code that is not already
+                    // in the body: a plain row, copy icon only.
+                    if (n.tripOtp != null && !n.body.contains(n.tripOtp!)) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      KeyedSubtree(
+                        key: const ValueKey('trip-otp-chip'),
+                        child: CopyableCodeRow(
+                          label: 'رمز الرحلة',
+                          code: n.tripOtp!,
+                        ),
+                      ),
+                    ],
+                    if (n.createdAt != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        _relativeTime(n.createdAt!),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
                   ],
                 ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  ErrorMessages.plainWording(n.body),
-                  style: theme.textTheme.bodyMedium,
-                ),
-                // The trip notification carries the ONE trip code
-                // (same code for the source and destination
-                // keepers) — prominent, with the trip number.
-                if (n.displayTripNumber != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'رحلة ${n.displayTripNumber}',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-                if (n.tripOtp != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  KeyedSubtree(
-                    key: const ValueKey('trip-otp-chip'),
-                    child: TripCodeBanner(code: n.tripOtp!),
-                  ),
-                ],
-                if (n.createdAt != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    _relativeTime(n.createdAt!),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Notification body with only a copy icon beside the trip
+/// code (customer design) — no extra card or row under it.
+class _BodyWithCopyIcon extends StatelessWidget {
+  const _BodyWithCopyIcon({required this.notification});
+
+  final AppNotification notification;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodyMedium;
+    final body = ErrorMessages.plainWording(notification.body);
+    final code = notification.tripOtp;
+    if (code == null || !body.contains(code)) {
+      return Text(body, style: style);
+    }
+    final idx = body.indexOf(code);
+    return Text.rich(
+      TextSpan(
+        style: style,
+        children: [
+          TextSpan(text: body.substring(0, idx + code.length)),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: KeyedSubtree(
+              key: const ValueKey('trip-otp-chip'),
+              child: CopyCodeIcon(code: code),
             ),
           ),
-          if (!n.isRead)
-            IconButton(
-              icon: const Icon(Icons.check),
-              tooltip: 'تعليم كمقروء',
-              color: AppColors.primary,
-              visualDensity: VisualDensity.compact,
-              onPressed: () =>
-                  context.read<NotificationsCubit>().markRead(n.id),
-            ),
+          TextSpan(text: body.substring(idx + code.length)),
         ],
       ),
     );

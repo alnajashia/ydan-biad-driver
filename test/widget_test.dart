@@ -38,7 +38,7 @@ void main() {
     await pumpApp(tester);
 
     expect(find.text('الرئيسية'), findsWidgets);
-    expect(find.text('مرحباً محمد'), findsOneWidget);
+    expect(find.text('مرحباً محمد السائق'), findsOneWidget);
     expect(find.text('متاح للعمل'), findsOneWidget);
   });
 }

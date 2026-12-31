@@ -262,13 +262,17 @@ void main() {
       expect(find.text('قيد الإنجاز'), findsWidgets);
       expect(find.text('شحنة واحدة'), findsWidgets);
       expect(find.text('بين فرعين داخل نفس المدينة'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('اعرض نفس الرمز على أمين مخزن فرع التسليم'),
+        200,
+      );
       expect(
         find.text('اعرض نفس الرمز على أمين مخزن فرع التسليم'),
         findsOneWidget,
       );
       expect(find.textContaining('أمين مخزن فرع التسليم'), findsWidgets);
-      expect(find.text(kTripOtp), findsOneWidget);
-      expect(find.text('رمز الرحلة'), findsOneWidget);
+      expect(find.textContaining(kTripOtp), findsOneWidget);
+      expect(find.textContaining('رمز الرحلة'), findsOneWidget);
       // The driver cannot complete it himself.
       expect(find.text('إنهاء الرحلة / الوصول'), findsNothing);
       await tester.scrollUntilVisible(find.text('تحديث الحالة'), 200);

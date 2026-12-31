@@ -5,6 +5,7 @@ import '../../../../core/constants/app_enums.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_screen_header.dart';
+import '../../../../core/widgets/app_search_field.dart';
 import '../../../../core/widgets/app_states.dart';
 import '../../../../core/widgets/stale_notice.dart';
 import '../../domain/entities/driver_trip.dart';
@@ -15,9 +16,16 @@ import '../widgets/home_chrome.dart';
 /// filterable by status: the active/upcoming trips first, then
 /// the completed history, as in the approved design.
 class TripsScreen extends StatefulWidget {
-  const TripsScreen({super.key, required this.onOpenTripDetails});
+  const TripsScreen({
+    super.key,
+    required this.onOpenTripDetails,
+    this.searchFocusNode,
+  });
 
   final ValueChanged<DriverTrip> onOpenTripDetails;
+
+  /// Focused by the bottom nav's circular search button.
+  final FocusNode? searchFocusNode;
 
   @override
   State<TripsScreen> createState() => _TripsScreenState();
@@ -35,11 +43,7 @@ class _TripsScreenState extends State<TripsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppScreenHeader(
-        title: 'سجل الرحلات',
-        showBack: false,
-        decorativeIcon: Icons.route_outlined,
-      ),
+      appBar: const AppScreenHeader(title: 'سجل الرحلات', showBack: false),
       body: SafeArea(
         child: BlocBuilder<TripsCubit, TripsState>(
           builder: (context, state) {
@@ -87,22 +91,12 @@ class _TripsScreenState extends State<TripsScreen> {
             StaleNotice(fetchedAt: state.staleAt),
             const SizedBox(height: AppSpacing.md),
           ],
-          TextField(
+          AppSearchField(
             controller: _searchCtrl,
-            decoration: InputDecoration(
-              hintText: 'ابحث برقم الرحلة أو الفرع أو رقم الشحنة',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: state.query.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.clear),
-                      tooltip: 'مسح البحث',
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        context.read<TripsCubit>().setQuery('');
-                      },
-                    ),
-            ),
+            focusNode: widget.searchFocusNode,
+            hintText: 'ابحث برقم الرحلة أو الفرع أو رقم الشحنة',
+            showClear: state.query.isNotEmpty,
+            onClear: () => context.read<TripsCubit>().setQuery(''),
             onChanged: (v) => context.read<TripsCubit>().setQuery(v),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -247,15 +241,15 @@ class _FilterChips extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          _chip(null, 'الكل (${counts[null] ?? 0})'),
+          _chip(context, null, 'الكل (${counts[null] ?? 0})'),
           for (final status in TripStatus.values)
-            _chip(status, '${status.label} (${counts[status] ?? 0})'),
+            _chip(context, status, '${status.label} (${counts[status] ?? 0})'),
         ],
       ),
     );
   }
 
-  Widget _chip(TripStatus? status, String label) {
+  Widget _chip(BuildContext context, TripStatus? status, String label) {
     final isSelected = selected == status;
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
@@ -263,7 +257,7 @@ class _FilterChips extends StatelessWidget {
         label: Text(label),
         selected: isSelected,
         onSelected: (_) => onSelected(status),
-        selectedColor: AppColors.primaryLight,
+        selectedColor: AppColors.primaryTint(Theme.of(context).brightness),
         labelStyle: TextStyle(
           color: isSelected ? AppColors.primary : null,
           fontWeight: isSelected ? FontWeight.w700 : null,
