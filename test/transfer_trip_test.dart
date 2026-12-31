@@ -207,14 +207,6 @@ void main() {
       expect(trips, hasLength(1));
       expect(trips.single.kind, TripKind.intercity);
     });
-
-    test('depart(transfer) is refused: the source keeper starts it', () async {
-      final remote = DriverRemoteDataSource(FakeApiClient());
-      await expectLater(
-        remote.depart(1, kind: TripKind.branchTransfer),
-        throwsA(isA<ServerException>()),
-      );
-    });
   });
 
   group('Transfer trip screens', () {
@@ -226,8 +218,6 @@ void main() {
     });
 
     setUp(() {
-      driver.departFailure = null;
-      driver.departedIds.clear();
       driver.driverChecks.clear();
       driver.driverCheckFailure = null;
       driver.tripsData = [];
@@ -301,7 +291,6 @@ void main() {
       expect(find.text('التحقق من الشحنات'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('تحديث الحالة'), 200);
       expect(find.text('تحديث الحالة'), findsOneWidget);
-      expect(driver.departedIds, isEmpty);
     });
 
     testWidgets('trips list shows the same-city transfer trip', (tester) async {

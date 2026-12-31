@@ -8,18 +8,16 @@ import '../../domain/repositories/driver_repository.dart';
 
 part 'trip_details_state.dart';
 
-/// One trip's detail + its lifecycle actions (depart / arrive).
+/// One trip's detail + the driver's own actions («تم» shipment
+/// check, hold / resume). The driver never starts or ends a
+/// trip himself (Ahmed, 2026-12-29): the source warehouse
+/// keeper's handover departs it and the destination keeper's
+/// receipt completes it, both with the ONE trip code.
 ///
-/// Intercity: the trip OTP (one code per trip) is stored in secure
-/// storage the moment depart returns it, so the details screen can
-/// show it for the warehouse keeper at the source pickup and
-/// prefill the arrive code at the destination receipt.
-///
-/// Transfer (branch-to-branch): the transfer code is re-readable
-/// from the backend while the trip is «قيد الإنجاز», so nothing is
-/// stored locally — and the driver has no arrive action: the
-/// destination branch's warehouse keeper confirms receipt with
-/// the code, and only then does the trip complete.
+/// The code normally rides on the trip response; an intercity
+/// code stored by an older build is still read back so the
+/// driver can show it to both keepers. Transfer codes are
+/// re-readable from the backend and never touch local storage.
 class TripDetailsCubit extends Cubit<TripDetailsState> {
   TripDetailsCubit(
     this._repository,
@@ -56,39 +54,6 @@ class TripDetailsCubit extends Cubit<TripDetailsState> {
           storedOtpCode: storedOtp,
         ),
       ),
-    );
-  }
-
-  Future<void> depart() async {
-    // A transfer trip starts with the source warehouse keeper's
-    // handover, never from the driver app.
-    if (_isTransfer) return;
-    final current = state;
-    if (current is! TripDetailsLoaded || current.submitting) return;
-    emit(current.copyWith(submitting: true, clearActionError: true));
-    final result = await _repository.depart(tripId, kind: kind);
-    final latest = state;
-    if (latest is! TripDetailsLoaded) return;
-    await result.fold(
-      (failure) async => emit(
-        latest.copyWith(
-          submitting: false,
-          actionError: _actionErrorText(failure.message, failure.fieldErrors),
-        ),
-      ),
-      (departed) async {
-        if (!_isTransfer) {
-          await _otpStore.saveOtp(tripId, departed.otpCode);
-        }
-        emit(
-          latest.copyWith(
-            trip: departed.trip,
-            submitting: false,
-            completedAction: TripAction.depart,
-            departedOtpCode: departed.otpCode,
-          ),
-        );
-      },
     );
   }
 
@@ -139,38 +104,6 @@ class TripDetailsCubit extends Cubit<TripDetailsState> {
             trip: checked,
             submitting: false,
             completedAction: TripAction.driverCheck,
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> arrive({required String code}) async {
-    // A transfer trip is completed by the destination warehouse
-    // keeper confirming the code — never by the driver himself.
-    if (_isTransfer) return;
-    final current = state;
-    if (current is! TripDetailsLoaded || current.submitting) return;
-    emit(current.copyWith(submitting: true, clearActionError: true));
-    final result = await _repository.arrive(tripId, code: code);
-    final latest = state;
-    if (latest is! TripDetailsLoaded) return;
-    await result.fold(
-      (failure) async => emit(
-        latest.copyWith(
-          submitting: false,
-          actionError: _actionErrorText(failure.message, failure.fieldErrors),
-        ),
-      ),
-      (trip) async {
-        // The code is spent: the trip is complete, drop the copy.
-        await _otpStore.deleteOtp(tripId);
-        emit(
-          latest.copyWith(
-            trip: trip,
-            submitting: false,
-            completedAction: TripAction.arrive,
-            clearStoredOtp: true,
           ),
         );
       },
@@ -246,20 +179,10 @@ class TripDetailsCubit extends Cubit<TripDetailsState> {
         ? statusError.first
         : message;
     return switch (raw) {
-      'Only a scheduled trip can depart.' =>
-        'لا يمكن بدء الرحلة: الرحلة ليست في حالة «لم تُنجز». حدّث الصفحة وحاول مجدداً.',
-      'Only an in-progress trip can arrive.' =>
-        'لا يمكن إنهاء الرحلة: الرحلة ليست «قيد الإنجاز» حالياً. حدّث الصفحة وحاول مجدداً.',
-      'Verification code is invalid or expired.' =>
-        'رمز الرحلة غير صحيح أو منتهٍ. تأكد من الرمز الذي حصلت عليه عند بدء الرحلة وحاول مجدداً.',
-      'The code field is required.' =>
-        'أدخل رمز الرحلة المكوّن من 6 أرقام لإنهاء الرحلة.',
-      'The code field must be 6 characters.' =>
-        'رمز الرحلة يجب أن يتكوّن من 6 أرقام.',
       'The driver has not checked the shipments yet.' =>
         'لم يتم تأكيد فحص الشحنات بعد. حدّد كل الشحنات واضغط «تم».',
       'Driver check is required before departure.' =>
-        'يلزم تأكيد فحص الشحنات قبل بدء الرحلة. حدّد كل الشحنات واضغط «تم».',
+        'يلزم تأكيد فحص الشحنات أولاً. حدّد كل الشحنات واضغط «تم».',
       _ => raw,
     };
   }

@@ -38,12 +38,6 @@ void main() {
   setUp(() {
     driver.tripsFailure = null;
     driver.vehiclesFailure = null;
-    driver.departFailure = null;
-    driver.arriveFailure = null;
-    driver.departedIds.clear();
-    driver.arrivedIds.clear();
-    driver.arrivedCodes.clear();
-    driver.departOtpCodes.clear();
     driver.driverChecks.clear();
     driver.driverCheckFailure = null;
     driver.tripsData = [];
@@ -210,13 +204,12 @@ void main() {
         await tester.tap(doneButton);
         await tester.pumpAndSettle();
 
-        // Sent to the server; the driver did NOT depart himself.
+        // Sent to the server; starting the trip is the source
+        // keeper's handover, never a driver action.
         expect(driver.driverChecks, hasLength(1));
         expect(driver.driverChecks.single.id, 1);
         expect(driver.driverChecks.single.stage, DriverCheckStage.source);
         expect(driver.driverChecks.single.shipmentIds, hasLength(3));
-        expect(driver.departedIds, isEmpty);
-
         // Back on the details: checked, waiting for the source keeper.
         expect(find.text('تم فحص الشحنات'), findsOneWidget);
         expect(find.text('بانتظار أمين مخزن فرع الإرسال'), findsOneWidget);
@@ -262,7 +255,6 @@ void main() {
         findsOneWidget,
       );
       expect(driver.driverChecks, isEmpty);
-      expect(driver.departedIds, isEmpty);
     });
 
     testWidgets('destination: same check + same code, no self-arrive', (
@@ -301,7 +293,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(driver.driverChecks.single.stage, DriverCheckStage.destination);
-      expect(driver.arrivedIds, isEmpty);
       expect(find.text('بانتظار أمين مخزن فرع التسليم'), findsOneWidget);
     });
   });

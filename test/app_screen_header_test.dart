@@ -155,11 +155,9 @@ void main() {
     final offenders = <String>[];
     var headers = 0;
     // Screens with no header bar by design: login (logo + centred
-    // title + form), the trip-success confirmation (centred
-    // message + إنهاء, no back), and the entry splash in app.dart.
+    // title + form) and the entry splash in app.dart.
     const noHeaderBar = {
       'lib/features/auth/presentation/screens/login_screen.dart',
-      'lib/features/home/presentation/screens/trip_success_screen.dart',
       // Home tab: greeting row (name right, bell left) like
       // the customer app, no header bar.
       'lib/features/home/presentation/screens/home_screen.dart',

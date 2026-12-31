@@ -1,138 +1,16 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ydan_biad_driver/core/constants/app_enums.dart';
-import 'package:ydan_biad_driver/core/errors/exceptions.dart';
-import 'package:ydan_biad_driver/core/network/api_client.dart';
-import 'package:ydan_biad_driver/features/home/data/datasources/driver_remote_data_source.dart';
 import 'package:ydan_biad_driver/features/home/home.dart';
 import 'package:ydan_biad_driver/features/notifications/notifications.dart';
 
 import 'fakes.dart';
 
-/// Minimal [ApiClient] recording posts, for the data-source
-/// boundary: depart must read the top-level `otp_code`, arrive
-/// must send `{code}`.
-class FakeApiClient implements ApiClient {
-  Map<String, dynamic>? departResponse;
-  Map<String, dynamic>? arriveResponse;
-  String? lastPostPath;
-  Object? lastPostData;
-
-  @override
-  Future<Object?> post(
-    String path, {
-    Object? data,
-    Map<String, dynamic>? queryParameters,
-    bool isFormData = false,
-    bool public = false,
-    CancelToken? cancelToken,
-    String? idempotencyKey,
-  }) async {
-    lastPostPath = path;
-    lastPostData = data;
-    if (path.endsWith('/depart')) return departResponse;
-    if (path.endsWith('/arrive')) return arriveResponse;
-    throw UnimplementedError(path);
-  }
-
-  @override
-  Future<Object?> get(
-    String path, {
-    Map<String, dynamic>? queryParameters,
-    bool public = false,
-    CancelToken? cancelToken,
-    Map<String, String>? headers,
-  }) => throw UnimplementedError(path);
-
-  @override
-  Future<Object?> put(
-    String path, {
-    Object? data,
-    Map<String, dynamic>? queryParameters,
-    bool isFormData = false,
-    CancelToken? cancelToken,
-  }) => throw UnimplementedError(path);
-
-  @override
-  Future<Object?> patch(
-    String path, {
-    Object? data,
-    Map<String, dynamic>? queryParameters,
-    bool isFormData = false,
-    CancelToken? cancelToken,
-  }) => throw UnimplementedError(path);
-
-  @override
-  Future<Object?> delete(
-    String path, {
-    Object? data,
-    Map<String, dynamic>? queryParameters,
-    CancelToken? cancelToken,
-  }) => throw UnimplementedError(path);
-
-  @override
-  Future<Object?> uploadFile(
-    String path, {
-    required String filePath,
-    required String fieldName,
-    Map<String, dynamic>? fields,
-    void Function(int sent, int total)? onProgress,
-    CancelToken? cancelToken,
-  }) => throw UnimplementedError(path);
-}
-
+/// The ONE trip code the driver shows both warehouse keepers:
+/// read back from secure storage when an older build stored it,
+/// and out of the trip notification body. There is no driver
+/// depart/arrive any more — the keepers' handovers start and
+/// complete the trip (Ahmed, 2026-12-29).
 void main() {
-  group('DepartResult (POST /trips/{id}/depart)', () {
-    test('parses the trip plus the top-level otp_code', () {
-      final result = DepartResult.fromJson({
-        'trip': tripJson(id: 1, number: 'TRP-000105', status: 'in_progress'),
-        'otp_code': kTripOtp,
-      });
-      expect(result.trip.tripNumber, 'TRP-000105');
-      expect(result.trip.status, TripStatus.inProgress);
-      expect(result.otpCode, kTripOtp);
-    });
-
-    test('a depart response without otp_code is malformed', () {
-      expect(
-        () => DepartResult.fromJson({
-          'trip': tripJson(id: 1, number: 'TRP-000105', status: 'scheduled'),
-        }),
-        throwsA(isA<ServerException>()),
-      );
-    });
-  });
-
-  group('DriverRemoteDataSource (depart / arrive)', () {
-    late FakeApiClient client;
-    late DriverRemoteDataSource remote;
-
-    setUp(() {
-      client = FakeApiClient();
-      remote = DriverRemoteDataSource(client);
-    });
-
-    test('depart returns the OTP and hits /trips/{id}/depart', () async {
-      client.departResponse = {
-        'trip': tripJson(id: 1, number: 'TRP-000105', status: 'in_progress'),
-        'otp_code': kTripOtp,
-      };
-      final result = await remote.depart(1);
-      expect(result.otpCode, kTripOtp);
-      expect(client.lastPostPath, '/trips/1/depart');
-    });
-
-    test('arrive posts the same trip OTP as {code}', () async {
-      client.arriveResponse = {
-        'trip': tripJson(id: 2, number: 'TRP-000106', status: 'completed'),
-      };
-      final trip = await remote.arrive(2, code: kTripOtp);
-      expect(trip.status, TripStatus.completed);
-      expect(client.lastPostPath, '/trips/2/arrive');
-      expect(client.lastPostData, {'code': kTripOtp});
-    });
-  });
-
   group('TripOtpStore.normalize', () {
     test('keeps a 6-digit code, rejects anything else', () {
       expect(TripOtpStore.normalize('482916'), '482916');
