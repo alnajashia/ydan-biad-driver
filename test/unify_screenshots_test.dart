@@ -257,17 +257,4 @@ void main() {
       '15_vehicle_form',
     );
   });
-  testWidgets('16 trip success departed', (t) async {
-    await shot(
-      t,
-      TripSuccessScreen(
-        trip: tripFromJson(
-          tripJson(id: 1, number: 'TRP-000105', status: 'in_progress'),
-        ),
-        kind: TripSuccessKind.departed,
-        otpCode: '482916',
-      ),
-      '16_trip_success',
-    );
-  });
 }

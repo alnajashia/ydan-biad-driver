@@ -25,21 +25,6 @@ abstract interface class DriverRepository {
     TripKind kind = TripKind.intercity,
   });
 
-  /// Starts a scheduled trip; its shipments move to `in_transit`
-  /// on the server. Returns the trip plus its ONE code: shown to
-  /// the warehouse keeper at pickup and at receipt (intercity),
-  /// or given to the destination keeper who confirms receipt
-  /// (transfer).
-  Future<Result<DepartResult>> depart(
-    int id, {
-    TripKind kind = TripKind.intercity,
-  });
-
-  /// POST /trips/{id}/arrive {code} — completes an in-progress
-  /// trip; its shipments move to `at_destination_branch`.
-  /// [code] is the same trip OTP returned by [depart].
-  Future<Result<DriverTrip>> arrive(int id, {required String code});
-
   /// «تم» — the driver checked every shipment at [stage] and
   /// confirms it to the server (`driver_checked`), opening the
   /// gate for that end's warehouse keeper. Returns the trip as

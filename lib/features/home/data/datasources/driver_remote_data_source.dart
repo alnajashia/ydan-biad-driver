@@ -166,38 +166,6 @@ class DriverRemoteDataSource {
     }
   }
 
-  /// Starts a scheduled intercity trip: POST /trips/{id}/depart →
-  /// `{"trip": {...}, "otp_code": "123456"}` — the ONE code shown
-  /// to the warehouse keeper at pickup and again at receipt.
-  /// Transfer trips have no driver start: the source keeper's
-  /// handover starts them and issues the transfer code.
-  Future<DepartResult> depart(
-    int id, {
-    TripKind kind = TripKind.intercity,
-  }) async {
-    if (kind == TripKind.branchTransfer) {
-      throw ServerException(
-        const ErrorModel(
-          statusCode: 0,
-          message: 'بانتظار تسليم الشحنات من أمين مخزن فرع الإرسال',
-        ),
-      );
-    }
-    final response = await _client.post(ApiEndpoints.tripDepart(id));
-    return DepartResult.fromJson(_asMap(response));
-  }
-
-  /// POST /trips/{id}/arrive {code} → `{"trip": {...}}`.
-  /// The code is the SAME trip OTP from depart; a wrong/missing
-  /// code answers 422 (field `code`).
-  Future<DriverTrip> arrive(int id, {required String code}) async {
-    final response = await _client.post(
-      ApiEndpoints.tripArrive(id),
-      data: {'code': code},
-    );
-    return DriverTrip.fromJson(_tripOf(response));
-  }
-
   /// «تم» — POST the driver's shipment check (Ahmed, 2026-12-29;
   /// backend contract merged the same day):
   /// `POST /driver/trips/{id}/confirm-shipments` (transfer:

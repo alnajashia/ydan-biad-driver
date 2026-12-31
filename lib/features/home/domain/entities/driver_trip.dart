@@ -1,8 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/constants/app_enums.dart';
-import '../../../../core/errors/error_model.dart';
-import '../../../../core/errors/exceptions.dart';
+
 import '../../../../core/utils/formatters.dart';
 
 /// One parcel inside a [TripShipment] (`parcels[]` rows from the

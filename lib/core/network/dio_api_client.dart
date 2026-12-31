@@ -33,7 +33,7 @@ class DioApiClient implements ApiClient {
 
   /// Backend creation endpoints carrying the `idempotent` middleware
   /// (routes/api.php). This app currently calls none of them — its
-  /// POSTs are actions (login, verify, depart/arrive, mark-read) —
+  /// POSTs are actions (login, verify, driver check, mark-read) —
   /// but the guard is in the API layer so any creation call added
   /// later is protected without further wiring.
   static const Set<String> _creationPostPaths = {

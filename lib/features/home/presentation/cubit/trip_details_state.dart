@@ -26,7 +26,6 @@ class TripDetailsLoaded extends TripDetailsState {
     this.submitting = false,
     this.actionError,
     this.completedAction,
-    this.departedOtpCode,
     this.storedOtpCode,
     this.staleAt,
   });
@@ -34,33 +33,28 @@ class TripDetailsLoaded extends TripDetailsState {
   final DriverTrip trip;
   final BranchDirectory branches;
 
-  /// A depart/arrive request is in flight.
+  /// A driver action («تم» / hold / resume) is in flight.
   final bool submitting;
 
   /// The last action's failure message (e.g. the backend's 422),
   /// surfaced to the user as-is; cleared on the next attempt.
   final String? actionError;
 
-  /// Set once depart/arrive succeeds: which transition completed,
-  /// so the screen can navigate to the matching success page.
+  /// Set once a driver action succeeds: which one completed.
   final TripAction? completedAction;
 
-  /// The OTP returned by the depart that just succeeded in this
-  /// session (shown on the success screen).
-  final String? departedOtpCode;
-
-  /// The OTP read back from secure storage for this trip (set when
-  /// the trip is already in progress — e.g. after an app restart).
+  /// The trip code read back from secure storage (stored by an
+  /// older build; the code normally rides on the trip itself).
   final String? storedOtpCode;
 
   /// Set when this detail (with its shipments) came from the
   /// offline cache: when it was last fetched live.
   final DateTime? staleAt;
 
-  /// The ONE trip code the driver shows both keepers: the one
-  /// just issued, the code the backend carries on the trip
-  /// (assignment / transfer code), otherwise the stored OTP.
-  String? get tripOtp => departedOtpCode ?? trip.code ?? storedOtpCode;
+  /// The ONE trip code the driver shows both keepers: the code
+  /// the backend carries on the trip (assignment / transfer
+  /// code), otherwise the stored copy.
+  String? get tripOtp => trip.code ?? storedOtpCode;
 
   TripDetailsLoaded copyWith({
     DriverTrip? trip,
@@ -68,9 +62,7 @@ class TripDetailsLoaded extends TripDetailsState {
     String? actionError,
     bool clearActionError = false,
     TripAction? completedAction,
-    String? departedOtpCode,
     String? storedOtpCode,
-    bool clearStoredOtp = false,
     DateTime? staleAt,
     bool clearStale = false,
   }) => TripDetailsLoaded(
@@ -79,10 +71,7 @@ class TripDetailsLoaded extends TripDetailsState {
     submitting: submitting ?? this.submitting,
     actionError: clearActionError ? null : (actionError ?? this.actionError),
     completedAction: completedAction ?? this.completedAction,
-    departedOtpCode: departedOtpCode ?? this.departedOtpCode,
-    storedOtpCode: clearStoredOtp
-        ? null
-        : (storedOtpCode ?? this.storedOtpCode),
+    storedOtpCode: storedOtpCode ?? this.storedOtpCode,
     staleAt: clearStale ? null : (staleAt ?? this.staleAt),
   );
 
@@ -93,12 +82,12 @@ class TripDetailsLoaded extends TripDetailsState {
     submitting,
     actionError,
     completedAction,
-    departedOtpCode,
     storedOtpCode,
     staleAt,
   ];
 }
 
-/// A lifecycle transition the driver can trigger from the details
-/// screen.
-enum TripAction { depart, arrive, driverCheck, hold, resume }
+/// An action the driver himself can trigger. Starting and
+/// completing a trip are NOT here: the warehouse keepers'
+/// handovers do that (Ahmed, 2026-12-29).
+enum TripAction { driverCheck, hold, resume }

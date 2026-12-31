@@ -23,7 +23,6 @@ export 'presentation/screens/home_shell.dart';
 export 'presentation/screens/profile_screen.dart';
 export 'presentation/screens/shipment_verification_screen.dart';
 export 'presentation/screens/trip_details_screen.dart';
-export 'presentation/screens/trip_success_screen.dart';
 export 'presentation/screens/trips_screen.dart';
 export 'presentation/screens/vehicle_form_screen.dart';
 export 'presentation/screens/vehicles_screen.dart';

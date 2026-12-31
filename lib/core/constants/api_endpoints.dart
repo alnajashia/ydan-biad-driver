@@ -75,10 +75,9 @@ abstract final class ApiEndpoints {
   static String driverTransferTripById(Object id) =>
       '/driver/transfer-trips/$id';
 
-  // Trip lifecycle transitions (role:admin,employee,driver; the
-  // assigned driver may depart/arrive his own trips).
-  static String tripDepart(Object id) => '/trips/$id/depart';
-  static String tripArrive(Object id) => '/trips/$id/arrive';
+  // No driver depart/arrive endpoints: the warehouse keepers'
+  // handovers start and complete a trip (Ahmed, 2026-12-29) —
+  // the driver never starts or ends a trip himself.
 
   // Hold / resume (Ahmed, 2026-12-29): the assigned driver puts
   // his own «لم تُنجز» / «قيد الإنجاز» trip «معلقة» (optional

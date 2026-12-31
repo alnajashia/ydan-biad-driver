@@ -203,8 +203,8 @@ class FakeAuthRepository implements AuthRepository {
       Success(sessionUser == null ? null : CachedData.fresh(sessionUser!));
 }
 
-/// The trip OTP the fake depart returns — the one code per trip
-/// the backend issues (6 digits, as `TripOtp::generate()` does).
+/// The ONE trip code the backend issues per trip (6 digits, as
+/// `TripOtp::generate()` does), shown to both warehouse keepers.
 const String kTripOtp = '482916';
 
 /// In-memory stand-in for the platform secure store, so widget
@@ -248,8 +248,9 @@ void _installMockSecureStorage() {
 /// Clears the mocked secure store between tests (stored trip OTPs).
 void clearMockSecureStorage() => _mockSecureStorage.clear();
 
-/// Driver-data fake backed by mutable fixture state. Depart and
-/// arrive flip the stored trips' statuses like the server does.
+/// Driver-data fake backed by mutable fixture state. There is
+/// deliberately no depart/arrive: the warehouse keepers'
+/// handovers start and complete a trip, never the driver.
 class FakeDriverRepository implements DriverRepository {
   List<DriverTrip> tripsData = [];
   Failure? tripsFailure;
@@ -260,24 +261,18 @@ class FakeDriverRepository implements DriverRepository {
   List<Vehicle> vehiclesData = [];
   Failure? vehiclesFailure;
   List<BranchRef> branchesData = kBranches;
-  Failure? departFailure;
   Failure? addVehicleFailure;
   Failure? updateVehicleFailure;
   List<VehicleTypeOption> vehicleTypesData = VehicleTypeOption.fallback;
   final List<Map<String, Object?>> addedVehicles = [];
   final List<({int id, double? maxLoadKg, VehicleStatus? status})>
   updatedVehicles = [];
-  Failure? arriveFailure;
   Failure? holdFailure;
   Failure? resumeFailure;
   final List<int> heldIds = [];
   final List<TripKind> heldKinds = [];
   final List<String?> heldReasons = [];
   final List<int> resumedIds = [];
-  final List<int> departedIds = [];
-  final List<int> arrivedIds = [];
-  final List<String> arrivedCodes = [];
-  final Map<int, String> departOtpCodes = {};
   final List<({int id, DriverCheckStage stage, List<int> shipmentIds})>
   driverChecks = [];
   Failure? driverCheckFailure;
@@ -313,33 +308,6 @@ class FakeDriverRepository implements DriverRepository {
           ? CachedData.fresh(found)
           : CachedData.stale(found, fetchedAt: staleAt),
     );
-  }
-
-  @override
-  Future<Result<DepartResult>> depart(
-    int id, {
-    TripKind kind = TripKind.intercity,
-  }) async {
-    if (departFailure != null) return ResultFailure(departFailure!);
-    departedIds.add(id);
-    departOtpCodes[id] = kTripOtp;
-    final started = _transition(id, TripStatus.inProgress, kind: kind);
-    return Success(
-      DepartResult(
-        trip: kind == TripKind.branchTransfer
-            ? started.copyWith(transferCode: kTripOtp)
-            : started,
-        otpCode: kTripOtp,
-      ),
-    );
-  }
-
-  @override
-  Future<Result<DriverTrip>> arrive(int id, {required String code}) async {
-    if (arriveFailure != null) return ResultFailure(arriveFailure!);
-    arrivedIds.add(id);
-    arrivedCodes.add(code);
-    return Success(_transition(id, TripStatus.completed));
   }
 
   @override
@@ -381,21 +349,6 @@ class FakeDriverRepository implements DriverRepository {
     );
     tripsData[index] = updated;
     return Success(updated);
-  }
-
-  DriverTrip _transition(
-    int id,
-    TripStatus status, {
-    TripKind kind = TripKind.intercity,
-  }) {
-    final index = tripsData.indexWhere((t) => t.id == id && t.kind == kind);
-    final updated = tripsData[index].copyWith(
-      status: status,
-      departedAt: status == TripStatus.inProgress ? DateTime.now() : null,
-      arrivedAt: status == TripStatus.completed ? DateTime.now() : null,
-    );
-    tripsData[index] = updated;
-    return updated;
   }
 
   @override
