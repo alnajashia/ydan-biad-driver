@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../constants/api_endpoints.dart';
 import '../constants/storage_keys.dart';
 import '../network/api_client.dart';
@@ -39,6 +41,16 @@ class ReferenceData {
   /// The copy labels are read from right now: the cached payload
   /// at startup, replaced by each successful refresh.
   static ReferenceData? current;
+
+  /// Bumped whenever a fetched/cached payload replaces the
+  /// labels, so the root widget rebuilds and a backend-renamed
+  /// status label shows without restarting the app.
+  static final ValueNotifier<int> revision = ValueNotifier(0);
+
+  static void replaced(ReferenceData data) {
+    current = data;
+    revision.value++;
+  }
 
   factory ReferenceData.fromPayload(
     Map<String, dynamic> payload, {
@@ -140,7 +152,7 @@ class ReferenceService {
       etag: stored?['etag']?.toString(),
       fetchedAt: DateTime.tryParse(stored?['fetched_at']?.toString() ?? ''),
     );
-    ReferenceData.current = data;
+    ReferenceData.replaced(data);
     return data;
   }
 
@@ -166,7 +178,7 @@ class ReferenceService {
       if (cached != null && cached.version == fresh.version) {
         return cached;
       }
-      ReferenceData.current = fresh;
+      ReferenceData.replaced(fresh);
       try {
         await _cache.setJson(StorageKeys.cachedReference, {
           'payload': fresh.payload,
