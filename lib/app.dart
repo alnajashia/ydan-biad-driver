@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/config/app_config.dart';
 import 'core/di/injection.dart';
 import 'core/network/session_guard.dart';
+import 'core/reference/reference_data.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_lottie.dart';
 import 'features/auth/auth.dart';
@@ -44,7 +45,17 @@ class YdanBiadApp extends StatelessWidget {
       ],
       child: BlocBuilder<ThemeCubit, ThemeMode>(
         builder: (context, themeMode) {
-          return MaterialApp(
+          return ValueListenableBuilder<int>(
+            valueListenable: ReferenceData.revision,
+            builder: (context, _, _) => _materialApp(themeMode),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _materialApp(ThemeMode themeMode) {
+    return MaterialApp(
             title: AppConfig.appName,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
@@ -78,8 +89,5 @@ class YdanBiadApp extends StatelessWidget {
               },
             ),
           );
-        },
-      ),
-    );
   }
 }
