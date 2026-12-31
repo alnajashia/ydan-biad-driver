@@ -11,6 +11,7 @@ import '../../domain/entities/driver_trip.dart';
 import '../cubit/trip_details_cubit.dart';
 import '../widgets/hold_reason_dialog.dart';
 import '../widgets/home_chrome.dart';
+import '../widgets/shipment_parcels_dropdown.dart';
 import 'shipment_verification_screen.dart';
 
 /// «تفاصيل الرحلة» — loads one of the driver's trips from
@@ -38,7 +39,7 @@ class TripDetailsScreen extends StatelessWidget {
   /// Injectable for tests; defaults to the DI-registered cubit.
   final TripDetailsCubit? cubit;
 
-  /// Called after a successful depart/arrive so the shell can
+  /// Called after a successful driver action so the shell can
   /// refresh its trip lists.
   final VoidCallback? onTripChanged;
 
@@ -397,11 +398,7 @@ class _ShipmentRow extends StatelessWidget {
                       : '${shipment.parcelsText} • ${shipment.weightText}',
                   style: theme.textTheme.bodyMedium,
                 ),
-                if (shipment.parcelWeightsText != null)
-                  Text(
-                    shipment.parcelWeightsText!,
-                    style: theme.textTheme.bodyMedium,
-                  ),
+                ShipmentParcelsDropdown(shipment: shipment),
                 if (shipment.status != null) ...[
                   const SizedBox(height: AppSpacing.xs),
                   StatusChip(label: shipment.status!.label),
