@@ -41,6 +41,12 @@ class DriverRemoteDataSource {
     }
   }
 
+  /// Trips/vehicles/branches are soft-deleted on the server: a
+  /// row carrying `deleted_at` never enters the driver's lists,
+  /// counts, search or vehicle picker — live or from cache.
+  static bool _isDeletedRow(Map<String, dynamic> row) =>
+      row['deleted_at'] != null;
+
   ({List<Map<String, dynamic>> items, DateTime? fetchedAt})? _storedList(
     String key,
   ) {
@@ -49,7 +55,9 @@ class DriverRemoteDataSource {
     if (raw is! List) return null;
     return (
       items: [
-        for (final e in raw.whereType<Map>()) Map<String, dynamic>.from(e),
+        for (final e in raw.whereType<Map>())
+          if (!_isDeletedRow(Map<String, dynamic>.from(e)))
+            Map<String, dynamic>.from(e),
       ],
       fetchedAt: DateTime.tryParse(stored?['fetched_at']?.toString() ?? ''),
     );
@@ -80,7 +88,9 @@ class DriverRemoteDataSource {
         final raw = map['data'];
         if (raw is List) {
           rawTrips.addAll([
-            for (final e in raw.whereType<Map>()) Map<String, dynamic>.from(e),
+            for (final e in raw.whereType<Map>())
+              if (!_isDeletedRow(Map<String, dynamic>.from(e)))
+                Map<String, dynamic>.from(e),
           ]);
         }
         if (!parsed.hasMore) break;
@@ -123,7 +133,11 @@ class DriverRemoteDataSource {
     }
     final raw = _asMap(response)['data'];
     if (raw is! List) return const [];
-    return [for (final e in raw.whereType<Map>()) Map<String, dynamic>.from(e)];
+    return [
+      for (final e in raw.whereType<Map>())
+        if (!_isDeletedRow(Map<String, dynamic>.from(e)))
+          Map<String, dynamic>.from(e),
+    ];
   }
 
   /// GET /driver/trips/{id} → `{"trip": {...}}`, or for a transfer
@@ -246,7 +260,11 @@ class DriverRemoteDataSource {
       }
       final raw = _asMap(response)['vehicles'];
       final items = raw is List
-          ? [for (final e in raw.whereType<Map>()) Map<String, dynamic>.from(e)]
+          ? [
+              for (final e in raw.whereType<Map>())
+                if (!_isDeletedRow(Map<String, dynamic>.from(e)))
+                  Map<String, dynamic>.from(e),
+            ]
           : <Map<String, dynamic>>[];
       await _store(StorageKeys.cachedVehicles, {'items': items});
       return CachedData.fresh(items.map(Vehicle.fromJson).toList());
@@ -385,7 +403,11 @@ class DriverRemoteDataSource {
       );
       final raw = _asMap(response)['data'];
       final items = raw is List
-          ? [for (final e in raw.whereType<Map>()) Map<String, dynamic>.from(e)]
+          ? [
+              for (final e in raw.whereType<Map>())
+                if (!_isDeletedRow(Map<String, dynamic>.from(e)))
+                  Map<String, dynamic>.from(e),
+            ]
           : <Map<String, dynamic>>[];
       await _store(StorageKeys.cachedBranches, {'items': items});
       return CachedData.fresh(items.map(BranchRef.fromJson).toList());
